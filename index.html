@@ -517,3 +517,491 @@ renderAll();
 </script>
 </body>
 </html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RICORD</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#313338;color:#dbdee1;font-family:Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* AUTH */
+#authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top,#41445c,#202127 60%)}
+.auth-card{width:100%;max-width:430px;background:#2b2d31;padding:32px;border-radius:9px;box-shadow:0 10px 40px #0006}
+.brand{text-align:center;font-size:32px;font-weight:900;letter-spacing:2px;color:white;margin-bottom:8px}
+.brand span{color:#7985ff}
+.auth-sub{text-align:center;color:#b5bac1;margin-bottom:25px;font-size:14px}
+.auth-card h2{text-align:center;margin-bottom:22px}
+.auth-card label{display:block;color:#b5bac1;font-size:12px;font-weight:bold;margin:14px 0 7px}
+.auth-card input,.auth-card select{width:100%;background:#1e1f22;border:1px solid #1e1f22;border-radius:5px;padding:13px;color:white;outline:none}
+.auth-card input:focus,.auth-card select:focus{border-color:#5865f2}
+.auth-btn{width:100%;background:#5865f2;color:white;border:0;padding:13px;border-radius:5px;margin-top:20px;font-weight:bold}
+.auth-btn:hover{background:#4752c4}
+.auth-switch{text-align:center;color:#b5bac1;font-size:13px;margin-top:20px}
+.auth-switch a{color:#8c9eff;cursor:pointer}
+#authMessage{font-size:13px;line-height:1.5;margin-top:14px;color:#b5bac1;overflow-wrap:anywhere}
+#authMessage.error{color:#ff7777}
+#authMessage.success{color:#55d69e}
+
+/* APP */
+#app{height:100vh;display:flex}
+.servers{width:70px;background:#1e1f22;display:flex;align-items:center;flex-direction:column;padding:12px 0;gap:12px}
+.server-icon{width:47px;height:47px;border-radius:50%;background:#313338;color:white;border:0;font-weight:bold;font-size:18px}
+.server-icon.selected,.server-icon:hover{background:#5865f2;border-radius:15px}
+.sidebar{width:235px;background:#2b2d31;display:flex;flex-direction:column}
+.server-heading{height:49px;border-bottom:1px solid #202225;padding:0 15px;display:flex;align-items:center;font-weight:bold}
+.channel-area{padding:15px 9px;flex:1}
+.category{font-size:11px;color:#949ba4;font-weight:bold;padding:10px 7px}
+.channel{padding:10px;border-radius:5px;color:#949ba4;cursor:pointer;font-size:14px}
+.channel:hover,.channel.active{background:#404249;color:white}
+.hash{font-size:19px;margin-right:8px}
+.user-panel{height:65px;background:#232428;padding:9px;display:flex;align-items:center;gap:9px}
+.avatar{width:35px;height:35px;border-radius:50%;background:#5865f2;display:grid;place-items:center;font-weight:bold;flex-shrink:0;color:white}
+.user-details{flex:1;min-width:0}
+.user-details strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.user-details small{color:#949ba4;font-size:11px}
+.logout{background:none;border:0;color:#b5bac1;font-size:18px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:49px;border-bottom:1px solid #26272b;display:flex;align-items:center;padding:0 17px;gap:10px}
+.topbar strong{font-size:15px}
+.topbar small{color:#949ba4;margin-left:auto}
+.chat{flex:1;display:flex;flex-direction:column;min-height:0}
+.messages{flex:1;overflow:auto;padding:20px}
+.welcome{border-bottom:1px solid #41434a;padding-bottom:18px;margin-bottom:20px}
+.welcome h2{font-size:26px}
+.welcome p{color:#949ba4;font-size:14px}
+.message{display:flex;gap:12px;margin:18px 0}
+.message-body{min-width:0}
+.message-header{display:flex;gap:9px;align-items:center;margin-bottom:5px}
+.message-header strong{font-size:14px;color:white}
+.message-header small{color:#949ba4;font-size:11px}
+.message-text{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.message-input-area{padding:0 17px 22px}
+.message-input{height:48px;background:#383a40;border-radius:8px;display:flex;align-items:center;padding:0 12px;gap:10px}
+.message-input input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white}
+.message-input button{background:none;border:0;color:#b5bac1;font-size:20px}
+.send{color:#7985ff!important}
+.members{width:190px;background:#313338;padding:20px 12px}
+.member-title{font-size:12px;color:#949ba4;font-weight:bold;margin-bottom:15px}
+.profile-box{padding:12px;background:#232428;border-radius:7px;margin-top:20px}
+.profile-box p{font-size:12px;color:#b5bac1;overflow-wrap:anywhere}
+.creator{color:#f0bd68}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:white;padding:12px 18px;border-radius:6px;display:none;z-index:50;font-size:13px}
+@media(max-width:800px){.members{display:none}}
+@media(max-width:550px){.sidebar{width:150px}.servers{width:55px}.user-panel{padding:5px}.logout{font-size:14px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN AND SIGNUP -->
+<section id="authScreen">
+ <div class="auth-card">
+  <div class="brand">RI<span>CORD</span></div>
+  <p class="auth-sub">Your community. Your conversations.</p>
+
+  <div id="loginForm">
+   <h2>Welcome back!</h2>
+   <label>EMAIL</label>
+   <input id="loginEmail" type="email" placeholder="Enter your email" autocomplete="email">
+   <label>PASSWORD</label>
+   <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password">
+   <button class="auth-btn" onclick="login()">Log In</button>
+   <div class="auth-switch">New to RICORD? <a onclick="showAuth('signup')">Create an account</a></div>
+  </div>
+
+  <div id="signupForm" class="hidden">
+   <h2>Create an account</h2>
+   <label>USERNAME</label>
+   <input id="signupUsername" maxlength="24" placeholder="Choose a username" autocomplete="username">
+   <label>EMAIL</label>
+   <input id="signupEmail" type="email" placeholder="Enter your email" autocomplete="email">
+   <label>PASSWORD</label>
+   <input id="signupPassword" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="new-password">
+   <label>ACCOUNT TYPE</label>
+   <select id="signupType">
+    <option value="member">Regular Member</option>
+    <option value="creator">Creator</option>
+   </select>
+   <button class="auth-btn" onclick="signup()">Create Account</button>
+   <div class="auth-switch">Already have an account? <a onclick="showAuth('login')">Log in</a></div>
+  </div>
+
+  <div id="authMessage"></div>
+ </div>
+</section>
+
+<!-- MAIN APP -->
+<div id="app" class="hidden">
+ <aside class="servers">
+  <button class="server-icon selected">R</button>
+  <button class="server-icon" onclick="toast('More servers coming soon.')">+</button>
+ </aside>
+
+ <aside class="sidebar">
+  <div class="server-heading">RICORD Community</div>
+  <div class="channel-area">
+   <div class="category">TEXT CHANNELS</div>
+   <div class="channel active" onclick="selectChannel('general',this)"><span class="hash">#</span>general</div>
+   <div class="channel" onclick="selectChannel('introductions',this)"><span class="hash">#</span>introductions</div>
+   <div class="channel" onclick="selectChannel('media',this)"><span class="hash">#</span>media</div>
+   <div class="channel" onclick="selectChannel('gaming',this)"><span class="hash">#</span>gaming</div>
+   <div class="category">VOICE CHANNELS</div>
+   <div class="channel" onclick="toast('Voice chat is not connected yet.')">◖ General Voice</div>
+   <div class="profile-box">
+    <strong id="profileDisplay">User</strong>
+    <p id="profileEmail"></p>
+    <p id="profileType"></p>
+   </div>
+  </div>
+  <div class="user-panel">
+   <div class="avatar" id="userAvatar">R</div>
+   <div class="user-details">
+    <strong id="userName">User</strong>
+    <small>Online</small>
+   </div>
+   <button class="logout" title="Log out" onclick="logout()">↪</button>
+  </div>
+ </aside>
+
+ <main class="main">
+  <header class="topbar">
+   <span class="hash">#</span>
+   <strong id="channelTitle">general</strong>
+   <small id="onlineStatus">RICORD</small>
+  </header>
+
+  <section class="chat">
+   <div class="messages" id="messages">
+    <div class="welcome">
+     <h2>Welcome to #general!</h2>
+     <p>This is the beginning of this channel.</p>
+    </div>
+   </div>
+   <div class="message-input-area">
+    <div class="message-input">
+     <input id="messageInput" maxlength="2000" placeholder="Message #general">
+     <button onclick="sendMessage()" class="send">➤</button>
+    </div>
+   </div>
+  </section>
+ </main>
+
+ <aside class="members">
+  <div class="member-title">YOUR ACCOUNT</div>
+  <div id="memberCard"></div>
+ </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================================
+   RICORD SUPABASE CONFIGURATION
+====================================== */
+
+const SUPABASE_URL = "https://rlmdlnrincaccyqwcree.supabase.co";
+
+/* Paste your sb_publishable_ key between these quotes. */
+const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE";
+
+let supabaseClient = null;
+let currentUser = null;
+let currentChannel = "general";
+
+/* Temporary local messages.
+   Real shared messaging will need a database table and realtime setup. */
+let localMessages = {};
+
+/* ======================================
+   STARTUP
+====================================== */
+
+function showMessage(message,type=""){
+ const box=document.getElementById("authMessage");
+ box.textContent=message;
+ box.className=type;
+}
+
+function showAuth(mode){
+ document.getElementById("loginForm").classList.toggle("hidden",mode!=="login");
+ document.getElementById("signupForm").classList.toggle("hidden",mode!=="signup");
+ showMessage("");
+}
+
+function toast(message){
+ const box=document.getElementById("toast");
+ box.textContent=message;
+ box.style.display="block";
+ clearTimeout(toast.timer);
+ toast.timer=setTimeout(()=>box.style.display="none",2500);
+}
+
+function initialize(){
+ if(!window.supabase){
+  showMessage("Could not load the Supabase library. Check your internet connection.","error");
+  return;
+ }
+
+ if(SUPABASE_PUBLISHABLE_KEY===sb_publishable_7tmRrcgpi45azTop3GhlKQ_1eqxa9tG){
+  showMessage("Setup needed: paste your Supabase publishable key into the code first.","error");
+  return;
+ }
+
+ supabaseClient=window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  {
+   auth:{
+    persistSession:true,
+    autoRefreshToken:true,
+    detectSessionInUrl:true
+   }
+  }
+ );
+
+ supabaseClient.auth.onAuthStateChange((event,session)=>{
+  if(session?.user){
+   currentUser=session.user;
+   showApp();
+  }else{
+   currentUser=null;
+   showLoginScreen();
+  }
+ });
+
+ supabaseClient.auth.getSession().then(({data,error})=>{
+  if(error){
+   showMessage(error.message,"error");
+   return;
+  }
+  if(data.session){
+   currentUser=data.session.user;
+   showApp();
+  }else{
+   showLoginScreen();
+  }
+ });
+}
+
+/* ======================================
+   SIGN UP
+====================================== */
+
+async function signup(){
+ if(!supabaseClient)return;
+
+ const username=document.getElementById("signupUsername").value.trim();
+ const email=document.getElementById("signupEmail").value.trim();
+ const password=document.getElementById("signupPassword").value;
+ const accountType=document.getElementById("signupType").value;
+
+ if(!/^[a-zA-Z0-9_]{3,24}$/.test(username)){
+  showMessage("Username must be 3–24 characters and use letters, numbers or underscores.","error");
+  return;
+ }
+ if(!email||!email.includes("@")){
+  showMessage("Enter a valid email address.","error");
+  return;
+ }
+ if(password.length<8){
+  showMessage("Your password must be at least 8 characters.","error");
+  return;
+ }
+
+ showMessage("Creating your RICORD account...");
+
+ const {data,error}=await supabaseClient.auth.signUp({
+  email,
+  password,
+  options:{
+   data:{
+    username:username,
+    account_type:accountType
+   },
+   emailRedirectTo:window.location.origin+window.location.pathname
+  }
+ });
+
+ if(error){
+  showMessage(error.message,"error");
+  return;
+ }
+
+ if(data.session){
+  currentUser=data.user;
+  showApp();
+ }else{
+  showMessage("Account created! Check your email and click the confirmation link before logging in.","success");
+ }
+}
+
+/* ======================================
+   LOG IN
+====================================== */
+
+async function login(){
+ if(!supabaseClient)return;
+
+ const email=document.getElementById("loginEmail").value.trim();
+ const password=document.getElementById("loginPassword").value;
+
+ if(!email||!password){
+  showMessage("Enter your email and password.","error");
+  return;
+ }
+
+ showMessage("Logging in...");
+
+ const {data,error}=await supabaseClient.auth.signInWithPassword({
+  email,
+  password
+ });
+
+ if(error){
+  showMessage(error.message,"error");
+  return;
+ }
+
+ currentUser=data.user;
+ showApp();
+}
+
+/* ======================================
+   LOG OUT
+====================================== */
+
+async function logout(){
+ if(!supabaseClient)return;
+
+ const {error}=await supabaseClient.auth.signOut();
+
+ if(error){
+  toast(error.message);
+  return;
+ }
+
+ currentUser=null;
+ showLoginScreen();
+}
+
+/* ======================================
+   ACCOUNT DISPLAY
+====================================== */
+
+function getUsername(){
+ return currentUser?.user_metadata?.username ||
+        currentUser?.email?.split("@")[0] ||
+        "User";
+}
+
+function getAccountType(){
+ return currentUser?.user_metadata?.account_type==="creator"
+  ?"Creator"
+  :"Member";
+}
+
+function showApp(){
+ if(!currentUser)return;
+
+ document.getElementById("authScreen").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+
+ const username=getUsername();
+ const type=getAccountType();
+
+ document.getElementById("userName").textContent=username;
+ document.getElementById("userAvatar").textContent=username.charAt(0).toUpperCase();
+ document.getElementById("profileDisplay").textContent=username;
+ document.getElementById("profileEmail").textContent=currentUser.email||"";
+ document.getElementById("profileType").textContent=type==="Creator"?"★ Creator account":"Regular member";
+ document.getElementById("memberCard").innerHTML=
+  "<div class='avatar'>"+escapeHTML(username.charAt(0).toUpperCase())+"</div><p>"+escapeHTML(username)+"</p><p>"+type+"</p>";
+ renderMessages();
+}
+
+function showLoginScreen(){
+ document.getElementById("app").classList.add("hidden");
+ document.getElementById("authScreen").classList.remove("hidden");
+ showAuth("login");
+}
+
+/* ======================================
+   CHANNEL DISPLAY
+====================================== */
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function selectChannel(name,element){
+ currentChannel=name;
+ document.querySelectorAll(".channel").forEach(c=>c.classList.remove("active"));
+ element.classList.add("active");
+ document.getElementById("channelTitle").textContent=name;
+ document.getElementById("messageInput").placeholder="Message #"+name;
+ renderMessages();
+}
+
+/* ======================================
+   LOCAL CHAT DEMO
+====================================== */
+
+function renderMessages(){
+ const holder=document.getElementById("messages");
+ const messages=localMessages[currentChannel]||[];
+
+ let html="<div class='welcome'><h2>Welcome to #"+
+  escapeHTML(currentChannel)+"!</h2><p>This is the beginning of this channel.</p></div>";
+
+ messages.forEach(m=>{
+  html+="<div class='message'><div class='avatar'>"+
+   escapeHTML(m.username.charAt(0).toUpperCase())+
+   "</div><div class='message-body'><div class='message-header'><strong>"+
+   escapeHTML(m.username)+"</strong><small>"+
+   escapeHTML(m.time)+"</small></div><div class='message-text'>"+
+   escapeHTML(m.text)+"</div></div></div>";
+ });
+
+ holder.innerHTML=html;
+ holder.scrollTop=holder.scrollHeight;
+}
+
+function sendMessage(){
+ const input=document.getElementById("messageInput");
+ const text=input.value.trim();
+
+ if(!text||!currentUser)return;
+
+ if(!localMessages[currentChannel])localMessages[currentChannel]=[];
+
+ localMessages[currentChannel].push({
+  username:getUsername(),
+  text,
+  time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})
+ });
+
+ input.value="";
+ renderMessages();
+}
+
+document.getElementById("messageInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+
+/* START */
+initialize();
+</script>
+</body>
+</html>
