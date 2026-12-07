@@ -4,1007 +4,383 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RICORD — Your Community</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root {
-  --bg:#111214;
-  --panel:#18191c;
-  --side:#202127;
-  --side2:#25262d;
-  --line:#303238;
-  --text:#f2f3f5;
-  --muted:#999da7;
-  --blue:#5865f2;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
-button,input,select{font:inherit}
-button{cursor:pointer}
-.hidden{display:none!important}
-#authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top,#292c3c,#111214 65%)}
-.auth-card{width:100%;max-width:430px;background:#202127;padding:32px;border:1px solid #343640;border-radius:12px;box-shadow:0 15px 55px #0008}
-.brand{text-align:center;font-size:34px;font-weight:900;letter-spacing:3px;margin-bottom:8px}
-.brand span{color:#7985ff}
-.auth-sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:26px}
-.auth-card h2{text-align:center;margin:0 0 22px}
-.auth-card label{display:block;color:#c6c8ce;font-size:12px;font-weight:bold;margin:15px 0 7px}
-.auth-card input,.auth-card select{width:100%;background:#131417;border:1px solid #363841;border-radius:6px;padding:13px;color:white;outline:none}
-.auth-card input:focus,.auth-card select:focus{border-color:var(--blue)}
-.auth-btn{width:100%;background:var(--blue);color:white;border:0;padding:13px;border-radius:6px;margin-top:20px;font-weight:bold}
-.auth-btn:hover{background:#4752c4}
-.auth-switch{text-align:center;color:var(--muted);font-size:13px;margin-top:20px}
-.auth-switch a{color:#9ba5ff;cursor:pointer}
-#authMessage{font-size:13px;line-height:1.5;margin-top:14px;color:#c4c7d0;overflow-wrap:anywhere}
-#authMessage.error{color:#ff7777}
-#authMessage.success{color:#55d69e}
-#app{height:100vh;display:flex;overflow:hidden}
-.server-rail{width:70px;background:#111214;display:flex;align-items:center;flex-direction:column;gap:12px;padding:14px 0;flex-shrink:0}
-.rail-icon{width:46px;height:46px;border:0;border-radius:16px;background:#292b32;color:white;font-size:18px;font-weight:bold;transition:.15s}
-.rail-icon:hover,.rail-icon.active{background:var(--blue);border-radius:13px}
-.rail-divider{height:2px;width:30px;background:#34363e}
-.add-server{background:#24262c;color:#55d69e}
-.sidebar{width:245px;background:var(--side);display:flex;flex-direction:column;flex-shrink:0}
-.server-header{height:58px;padding:18px 16px;font-weight:bold;border-bottom:1px solid #151619;display:flex;justify-content:space-between}
-.server-header button{background:none;border:0;color:#aaa;font-size:20px}
-.channel-area{padding:17px 9px;overflow:auto;flex:1}
-.section-title{font-size:11px;font-weight:bold;color:#999da7;padding:8px 8px;letter-spacing:.6px}
-.channel{padding:9px 10px;border-radius:5px;color:#aeb1bb;cursor:pointer;margin:2px 0;font-size:14px}
-.channel:hover,.channel.active{background:#30323a;color:white}
-.channel span{color:#888;margin-right:8px;font-weight:bold}
-.user-panel{background:#191a1e;padding:11px;display:flex;align-items:center;gap:9px}
-.avatar{width:34px;height:34px;border-radius:50%;background:#5865f2;display:flex;align-items:center;justify-content:center;font-weight:bold;color:white;flex-shrink:0}
-.user-info{min-width:0;flex:1}
-.user-info strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis}
-.user-info small{color:#999;font-size:11px}
-.panel-actions button{border:0;background:none;color:#b8bac2;font-size:17px;padding:5px}
-.chat-area{flex:1;min-width:0;display:flex;flex-direction:column;background:#25262c}
-.chat-header{height:58px;border-bottom:1px solid #191a1e;display:flex;align-items:center;padding:0 20px;gap:10px;font-weight:bold}
-.chat-header small{font-weight:normal;color:#999;margin-left:4px}
-.chat-body{flex:1;overflow-y:auto;padding:22px 24px}
-.welcome{margin-top:30px}
-.welcome-icon{width:62px;height:62px;background:#343746;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:18px}
-.welcome h2{font-size:25px;margin:0 0 9px}
-.welcome p{color:#aeb1bb;font-size:14px;line-height:1.5}
-.message{display:flex;gap:12px;margin:18px 0}
-.message-content{min-width:0}
-.message-top{font-size:13px;font-weight:bold}
-.message-top time{font-size:11px;color:#858994;font-weight:normal;margin-left:8px}
-.message-text{font-size:14px;line-height:1.5;color:#dcdee4;margin-top:5px;overflow-wrap:anywhere}
-.chat-compose{padding:0 20px 20px}
-.compose-box{display:flex;align-items:center;gap:10px;background:#383a43;border-radius:8px;padding:8px 12px}
-.compose-box input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:white;padding:8px}
-.compose-box button{border:0;background:var(--blue);color:white;border-radius:5px;padding:9px 13px}
-.members{width:205px;background:var(--side);padding:18px 12px;overflow:auto;flex-shrink:0}
-.members h4{font-size:11px;color:#999da7;margin:5px 5px 15px}
-.member{display:flex;align-items:center;gap:9px;padding:7px 5px;color:#c4c6ce;font-size:13px}
-.online-dot{width:8px;height:8px;border-radius:50%;background:#43b581}
-.empty-note{color:#9699a3;font-size:13px;padding:10px}
-.modal-backdrop{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
-.modal{background:#24262d;border:1px solid #3a3c45;border-radius:10px;padding:24px;width:100%;max-width:400px}
-.modal h3{margin-top:0}
-.modal label{display:block;color:#bbb;font-size:12px;margin:14px 0 6px}
-.modal input{width:100%;background:#151619;border:1px solid #3a3c45;border-radius:5px;padding:12px;color:white}
-.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
-.modal-actions button{padding:10px 14px;border:0;border-radius:5px}
-.cancel{background:#3a3c45;color:white}
-.confirm{background:var(--blue);color:white}
-.mobile-menu{display:none}
-@media(max-width:800px){
- .members{display:none}
- .sidebar{width:190px}
-}
-@media(max-width:560px){
- #app{position:relative}
- .server-rail{width:55px}
- .rail-icon{width:39px;height:39px}
- .sidebar{width:155px}
- .chat-body{padding:15px}
- .chat-compose{padding:0 10px 12px}
- .chat-header{padding:0 12px}
- .welcome h2{font-size:21px}
-}
-</style>
-</head>
-<body>
-
-<section id="authScreen">
-  <div class="auth-card">
-    <div class="brand">RI<span>CORD</span></div>
-    <div class="auth-sub">Your space. Your people. Your community.</div>
-
-    <div id="loginForm">
-      <h2>Welcome back!</h2>
-      <label>Email</label>
-      <input id="loginEmail" type="email" placeholder="Enter your email" autocomplete="email">
-      <label>Password</label>
-      <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password">
-      <button class="auth-btn" id="loginButton">Log In</button>
-      <div class="auth-switch">Need an account? <a id="showSignup">Register</a></div>
-    </div>
-
-    <div id="signupForm" class="hidden">
-      <h2>Create your account</h2>
-      <label>Username</label>
-      <input id="signupUsername" type="text" placeholder="Choose a username" maxlength="24" autocomplete="username">
-      <label>Email</label>
-      <input id="signupEmail" type="email" placeholder="Enter your email" autocomplete="email">
-      <label>Password</label>
-      <input id="signupPassword" type="password" placeholder="At least 6 characters" autocomplete="new-password">
-      <label>Account type</label>
-      <select id="signupType">
-        <option value="member">Member</option>
-        <option value="creator">Creator</option>
-      </select>
-      <button class="auth-btn" id="signupButton">Create Account</button>
-      <div class="auth-switch">Already registered? <a id="showLogin">Log in</a></div>
-    </div>
-
-    <div id="authMessage" aria-live="polite"></div>
-  </div>
-</section>
-
-<div id="app" class="hidden">
-  <aside class="server-rail" id="serverRail">
-    <button class="rail-icon active" title="RICORD home">R</button>
-    <div class="rail-divider"></div>
-    <div id="serverIcons"></div>
-    <button class="rail-icon add-server" id="addServerButton" title="Create server">+</button>
-  </aside>
-
-  <aside class="sidebar">
-    <div class="server-header">
-      <span id="serverName">RICORD Lounge</span>
-      <button id="addChannelButton" title="Create channel">+</button>
-    </div>
-    <div class="channel-area">
-      <div class="section-title">TEXT CHANNELS</div>
-      <div id="channelList"></div>
-    </div>
-    <div class="user-panel">
-      <div class="avatar" id="myAvatar">?</div>
-      <div class="user-info">
-        <strong id="myUsername">User</strong>
-        <small id="myAccountType">Member</small>
-      </div>
-      <div class="panel-actions">
-        <button id="profileButton" title="Edit profile">⚙</button>
-        <button id="logoutButton" title="Log out">⇥</button>
-      </div>
-    </div>
-  </aside>
-
-  <main class="chat-area">
-    <div class="chat-header">
-      <span id="channelHash">#</span>
-      <span id="currentChannel">general</span>
-      <small id="channelDescription">Welcome to RICORD</small>
-    </div>
-    <div class="chat-body" id="chatBody">
-      <div class="welcome">
-        <div class="welcome-icon">#</div>
-        <h2>Welcome to #general!</h2>
-        <p>This is the beginning of this channel. Start a conversation.</p>
-      </div>
-      <div id="messages"></div>
-    </div>
-    <div class="chat-compose">
-      <div class="compose-box">
-        <input id="messageInput" type="text" placeholder="Message #general" maxlength="1500">
-        <button id="sendButton">Send</button>
-      </div>
-    </div>
-  </main>
-
-  <aside class="members">
-    <h4>MEMBERS</h4>
-    <div class="member"><span class="online-dot"></span><span id="memberUsername">You</span></div>
-    <div class="empty-note">More members will appear when shared chat is connected.</div>
-  </aside>
-</div>
-
-<div id="modalBackdrop" class="modal-backdrop hidden">
-  <div class="modal">
-    <h3 id="modalTitle">Create server</h3>
-    <div id="modalFields"></div>
-    <div class="modal-actions">
-      <button class="cancel" id="modalCancel">Cancel</button>
-      <button class="confirm" id="modalConfirm">Create</button>
-    </div>
-  </div>
-</div>
-
-<script>
-/* SUPABASE CONFIGURATION */
-const SUPABASE_URL = "https://rlmdlnrincaccyqwcree.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7tmRrcgpi45azTop3GhlKQ_1eqxa9tG";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
-
-/* ELEMENT HELPERS */
-const $ = id => document.getElementById(id);
-let currentUser = null;
-let currentProfile = null;
-let currentServerId = "default";
-let currentChannelId = "general";
-let modalAction = null;
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
-  })[char]);
-}
-
-function showAuthMessage(message, type) {
-  $("authMessage").textContent = message;
-  $("authMessage").className = type || "";
-}
-
-function showLoginForm() {
-  $("loginForm").classList.remove("hidden");
-  $("signupForm").classList.add("hidden");
-  showAuthMessage("", "");
-}
-
-function showSignupForm() {
-  $("signupForm").classList.remove("hidden");
-  $("loginForm").classList.add("hidden");
-  showAuthMessage("", "");
-}
-
-function showLoginScreen() {
-  $("app").classList.add("hidden");
-  $("authScreen").classList.remove("hidden");
-  showLoginForm();
-}
-
-/* AUTHENTICATION */
-$("showSignup").addEventListener("click", showSignupForm);
-$("showLogin").addEventListener("click", showLoginForm);
-
-$("loginButton").addEventListener("click", async () => {
-  const email = $("loginEmail").value.trim();
-  const password = $("loginPassword").value;
-
-  if (!email || !password) {
-    showAuthMessage("Enter your email and password.", "error");
-    return;
-  }
-
-  $("loginButton").disabled = true;
-  $("loginButton").textContent = "Logging in...";
-
-  const { error } = await supabaseClient.auth.signInWithPassword({
-    email, password
-  });
-
-  $("loginButton").disabled = false;
-  $("loginButton").textContent = "Log In";
-
-  if (error) showAuthMessage(error.message, "error");
-});
-
-$("signupButton").addEventListener("click", async () => {
-  const username = $("signupUsername").value.trim();
-  const email = $("signupEmail").value.trim();
-  const password = $("signupPassword").value;
-  const accountType = $("signupType").value;
-
-  if (!username || !email || !password) {
-    showAuthMessage("Complete all the fields.", "error");
-    return;
-  }
-  if (username.length < 3) {
-    showAuthMessage("Your username must be at least 3 characters.", "error");
-    return;
-  }
-  if (password.length < 6) {
-    showAuthMessage("Your password must be at least 6 characters.", "error");
-    return;
-  }
-
-  $("signupButton").disabled = true;
-  $("signupButton").textContent = "Creating account...";
-
-  const { data, error } = await supabaseClient.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        username: username,
-        account_type: accountType
-      }
-    }
-  });
-
-  $("signupButton").disabled = false;
-  $("signupButton").textContent = "Create Account";
-
-  if (error) {
-    showAuthMessage(error.message, "error");
-    return;
-  }
-
-  if (data.session) {
-    showAuthMessage("Account created. Opening RICORD...", "success");
-  } else {
-    showAuthMessage("Account created. Check your email for a confirmation link, then log in.", "success");
-  }
-});
-
-$("logoutButton").addEventListener("click", async () => {
-  await supabaseClient.auth.signOut();
-  showLoginScreen();
-});
-
-/* LOCAL COMMUNITY DATA */
-function getStoredData() {
-  try {
-    return JSON.parse(localStorage.getItem("ricord_data") || "{}");
-  } catch {
-    return {};
-  }
-}
-
-function saveStoredData(data) {
-  localStorage.setItem("ricord_data", JSON.stringify(data));
-}
-
-function getServers() {
-  const data = getStoredData();
-  if (!data.servers) {
-    data.servers = [{
-      id:"default",
-      name:"RICORD Lounge",
-      channels:[{id:"general",name:"general"}]
-    }];
-    saveStoredData(data);
-  }
-  return data.servers;
-}
-
-function getCurrentServer() {
-  return getServers().find(server => server.id === currentServerId) || getServers()[0];
-}
-
-function getMessages() {
-  const data = getStoredData();
-  const key = currentServerId + "_" + currentChannelId;
-  return data.messages && data.messages[key] ? data.messages[key] : [];
-}
-
-function saveMessage(message) {
-  const data = getStoredData();
-  if (!data.messages) data.messages = {};
-  const key = currentServerId + "_" + currentChannelId;
-  if (!data.messages[key]) data.messages[key] = [];
-  data.messages[key].push(message);
-  saveStoredData(data);
-}
-
-/* APP DISPLAY */
-async function openApp(user) {
-  currentUser = user;
-  currentProfile = user.user_metadata || {};
-
-  const username = currentProfile.username || user.email.split("@")[0];
-  const accountType = currentProfile.account_type || "member";
-
-  $("authScreen").classList.add("hidden");
-  $("app").classList.remove("hidden");
-
-  $("myUsername").textContent = username;
-  $("myAccountType").textContent = accountType === "creator" ? "Creator" : "Member";
-  $("myAvatar").textContent = username.charAt(0).toUpperCase();
-  $("memberUsername").textContent = username;
-
-  renderServers();
-  renderChannels();
-  renderMessages();
-}
-
-function renderServers() {
-  const servers = getServers();
-  $("serverIcons").innerHTML = servers.map(server => `
-    <button class="rail-icon ${server.id === currentServerId ? "active" : ""}"
-      data-server="${escapeHTML(server.id)}"
-      title="${escapeHTML(server.name)}">
-      ${escapeHTML(server.name.charAt(0).toUpperCase())}
-    </button>
-  `).join("");
-
-  $("serverIcons").querySelectorAll("button").forEach(button => {
-    button.addEventListener("click", () => {
-      currentServerId = button.dataset.server;
-      const server = getCurrentServer();
-      currentChannelId = server.channels[0].id;
-      renderServers();
-      renderChannels();
-      renderMessages();
-    });
-  });
-
-  $("serverName").textContent = getCurrentServer().name;
-}
-
-function renderChannels() {
-  const server = getCurrentServer();
-  $("serverName").textContent = server.name;
-  $("channelList").innerHTML = server.channels.map(channel => `
-    <div class="channel ${channel.id === currentChannelId ? "active" : ""}"
-      data-channel="${escapeHTML(channel.id)}">
-      <span>#</span>${escapeHTML(channel.name)}
-    </div>
-  `).join("");
-
-  $("channelList").querySelectorAll(".channel").forEach(element => {
-    element.addEventListener("click", () => {
-      currentChannelId = element.dataset.channel;
-      renderChannels();
-      renderMessages();
-    });
-  });
-
-  const active = server.channels.find(channel => channel.id === currentChannelId) || server.channels[0];
-  currentChannelId = active.id;
-  $("currentChannel").textContent = active.name;
-  $("messageInput").placeholder = "Message #" + active.name;
-}
-
-function renderMessages() {
-  const messages = getMessages();
-  $("messages").innerHTML = messages.map(message => `
-    <div class="message">
-      <div class="avatar">${escapeHTML(message.username.charAt(0).toUpperCase())}</div>
-      <div class="message-content">
-        <div class="message-top">${escapeHTML(message.username)}
-          <time>${escapeHTML(message.time)}</time>
-        </div>
-        <div class="message-text">${escapeHTML(message.text)}</div>
-      </div>
-    </div>
-  `).join("");
-
-  $("chatBody").scrollTop = $("chatBody").scrollHeight;
-}
-
-function sendMessage() {
-  const input = $("messageInput");
-  const text = input.value.trim();
-  if (!text || !currentUser) return;
-
-  const username = currentProfile.username || currentUser.email.split("@")[0];
-  const now = new Date();
-
-  saveMessage({
-    username,
-    text,
-    time: now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})
-  });
-
-  input.value = "";
-  renderMessages();
-}
-
-$("sendButton").addEventListener("click", sendMessage);
-$("messageInput").addEventListener("keydown", event => {
-  if (event.key === "Enter") sendMessage();
-});
-
-/* MODALS */
-function openModal(title, fields, action) {
-  $("modalTitle").textContent = title;
-  $("modalFields").innerHTML = fields;
-  modalAction = action;
-  $("modalBackdrop").classList.remove("hidden");
-}
-
-function closeModal() {
-  $("modalBackdrop").classList.add("hidden");
-  modalAction = null;
-}
-
-$("modalCancel").addEventListener("click", closeModal);
-$("modalBackdrop").addEventListener("click", event => {
-  if (event.target === $("modalBackdrop")) closeModal();
-});
-
-$("modalConfirm").addEventListener("click", () => {
-  if (modalAction) modalAction();
-});
-
-$("addServerButton").addEventListener("click", () => {
-  openModal("Create a server", `
-    <label>Server name</label>
-    <input id="newServerName" maxlength="30" placeholder="My Community">
-  `, () => {
-    const name = $("newServerName").value.trim();
-    if (!name) return;
-
-    const servers = getServers();
-    const server = {
-      id:"server_" + Date.now(),
-      name,
-      channels:[{id:"general",name:"general"}]
-    };
-
-    servers.push(server);
-    const data = getStoredData();
-    data.servers = servers;
-    saveStoredData(data);
-
-    currentServerId = server.id;
-    currentChannelId = "general";
-    closeModal();
-    renderServers();
-    renderChannels();
-    renderMessages();
-  });
-});
-
-$("addChannelButton").addEventListener("click", () => {
-  openModal("Create a channel", `
-    <label>Channel name</label>
-    <input id="newChannelName" maxlength="30" placeholder="new-channel">
-  `, () => {
-    const name = $("newChannelName").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"-");
-    if (!name) return;
-
-    const servers = getServers();
-    const server = servers.find(item => item.id === currentServerId);
-    if (!server) return;
-
-    if (server.channels.some(channel => channel.name === name)) {
-      alert("That channel already exists.");
-      return;
-    }
-
-    const channel = {id:"channel_" + Date.now(),name};
-    server.channels.push(channel);
-
-    const data = getStoredData();
-    data.servers = servers;
-    saveStoredData(data);
-
-    currentChannelId = channel.id;
-    closeModal();
-    renderChannels();
-    renderMessages();
-  });
-});
-
-/* PROFILE EDITING */
-$("profileButton").addEventListener("click", () => {
-  const oldName = currentProfile.username || "";
-  openModal("Edit your profile", `
-    <label>Username</label>
-    <input id="editUsername" maxlength="24" value="${escapeHTML(oldName)}">
-  `, async () => {
-    const username = $("editUsername").value.trim();
-    if (username.length < 3) {
-      alert("Username must be at least 3 characters.");
-      return;
-    }
-
-    const {error} = await supabaseClient.auth.updateUser({
-      data:{username}
-    });
-
-    if (error) {
-      alert(error.message);
-      return;
-    }
-
-    currentProfile.username = username;
-    closeModal();
-    openApp(currentUser);
-  });
-});
-
-/* AUTH SESSION RESTORE */
-supabaseClient.auth.onAuthStateChange((event, session) => {
-  if (session && session.user) {
-    setTimeout(() => openApp(session.user), 0);
-  } else {
-    showLoginScreen();
-  }
-});
-
-async function startRICORD() {
-  const {data, error} = await supabaseClient.auth.getSession();
-
-  if (error) {
-    showLoginScreen();
-    showAuthMessage("Could not check your session: " + error.message, "error");
-    return;
-  }
-
-  if (data.session) {
-    await openApp(data.session.user);
-  } else {
-    showLoginScreen();
-  }
-}
-
-if (window.supabase) {
-  startRICORD();
-} else {
-  showLoginScreen();
-  showAuthMessage("RICORD could not load its authentication library. Refresh the page and try again.", "error");
-}
-</script>
-</body>
-</html>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RICORD</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#111214;--panel:#18191c;--side:#202127;--side2:#25262d;--line:#303238;--text:#f2f3f5;--muted:#999da7;--blue:#5865f2}
+:root{--bg:#313338;--panel:#2b2d31;--side:#2b2d31;--rail:#1e1f22;--text:#f2f3f5;--muted:#949ba4;--accent:#5865f2;--border:#3f4147}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
-button,input,select{font:inherit}
-button{cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+body.black{--bg:#080808;--panel:#111;--side:#0d0d0d;--rail:#000;--border:#222}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:5px;padding:9px 12px;background:var(--accent);color:white}
+button:hover{filter:brightness(1.12)}
+input,textarea,select{background:var(--rail);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:11px;width:100%;outline:none}
 .hidden{display:none!important}
-#authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top,#292c3c,#111214 65%)}
-.auth-card{width:100%;max-width:430px;background:#202127;padding:32px;border:1px solid #343640;border-radius:12px;box-shadow:0 15px 55px #0008}
-.brand{text-align:center;font-size:34px;font-weight:900;letter-spacing:3px;margin-bottom:8px}
-.brand span{color:#7985ff}
-.auth-sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:26px}
-.auth-card h2{text-align:center;margin:0 0 22px}
-.auth-card label,.modal label{display:block;color:#c6c8ce;font-size:12px;font-weight:bold;margin:15px 0 7px}
-.auth-card input,.auth-card select,.modal input,.modal select{width:100%;background:#131417;border:1px solid #363841;border-radius:6px;padding:13px;color:white;outline:none}
-.auth-card input:focus,.auth-card select:focus,.modal input:focus,.modal select:focus{border-color:var(--blue)}
-.auth-btn{width:100%;background:var(--blue);color:white;border:0;padding:13px;border-radius:6px;margin-top:20px;font-weight:bold}
-.auth-btn:hover{background:#4752c4}
-.auth-switch{text-align:center;color:var(--muted);font-size:13px;margin-top:20px}
-.auth-switch a{color:#9ba5ff;cursor:pointer}
-#authMessage{font-size:13px;line-height:1.5;margin-top:14px;color:#c4c7d0;overflow-wrap:anywhere}
-#authMessage.error{color:#ff7777}
-#authMessage.success{color:#55d69e}
+#authScreen{min-height:100vh;display:grid;place-items:center;background:var(--rail);padding:20px}
+.auth-card{width:min(420px,100%);background:var(--panel);padding:32px;border-radius:10px}
+.auth-card h1{text-align:center;letter-spacing:4px;color:var(--accent)}
+.auth-card p{color:var(--muted);text-align:center}
+.auth-card input{margin:7px 0}
+.auth-card button{width:100%;margin-top:12px}
+.auth-switch{text-align:center;margin-top:18px;color:var(--muted);cursor:pointer}
 #app{height:100vh;display:flex;overflow:hidden}
-.server-rail{width:70px;background:#111214;display:flex;align-items:center;flex-direction:column;gap:12px;padding:14px 0;flex-shrink:0}
-.rail-icon{width:46px;height:46px;border:0;border-radius:16px;background:#292b32;color:white;font-size:18px;font-weight:bold;transition:.15s}
-.rail-icon:hover,.rail-icon.active{background:var(--blue);border-radius:13px}
-.rail-divider{height:2px;width:30px;background:#34363e}
-.add-server{background:#24262c;color:#55d69e}
-.sidebar{width:245px;background:var(--side);display:flex;flex-direction:column;flex-shrink:0}
-.server-header{height:58px;padding:18px 16px;font-weight:bold;border-bottom:1px solid #151619;display:flex;justify-content:space-between}
-.server-header button{background:none;border:0;color:#aaa;font-size:20px}
-.channel-area{padding:17px 9px;overflow:auto;flex:1}
-.section-title{font-size:11px;font-weight:bold;color:#999da7;padding:8px;letter-spacing:.6px}
-.channel{padding:9px 10px;border-radius:5px;color:#aeb1bb;cursor:pointer;margin:2px 0;font-size:14px}
-.channel:hover,.channel.active{background:#30323a;color:white}
-.channel span{color:#888;margin-right:8px;font-weight:bold}
-.user-panel{background:#191a1e;padding:11px;display:flex;align-items:center;gap:9px}
-.avatar{width:34px;height:34px;border-radius:50%;background:#5865f2;display:flex;align-items:center;justify-content:center;font-weight:bold;color:white;flex-shrink:0}
-.user-info{min-width:0;flex:1}
-.user-info strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis}
-.user-info small{color:#999;font-size:11px}
-.panel-actions button{border:0;background:none;color:#b8bac2;font-size:17px;padding:4px}
-.chat-area{flex:1;min-width:0;display:flex;flex-direction:column;background:#25262c}
-.chat-header{height:58px;border-bottom:1px solid #191a1e;display:flex;align-items:center;padding:0 20px;gap:10px;font-weight:bold}
-.chat-header small{font-weight:normal;color:#999;margin-left:4px}
-.chat-body{flex:1;overflow-y:auto;padding:22px 24px}
-.welcome{margin-top:30px}
-.welcome-icon{width:62px;height:62px;background:#343746;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:18px}
-.welcome h2{font-size:25px;margin:0 0 9px}
-.welcome p{color:#aeb1bb;font-size:14px;line-height:1.5}
+.server-rail{width:70px;background:var(--rail);padding:12px 9px;display:flex;align-items:center;flex-direction:column;gap:10px;overflow-y:auto}
+.server-icon{width:48px;height:48px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-weight:bold;cursor:pointer;font-size:18px;flex-shrink:0}
+.server-icon:hover,.server-icon.active{border-radius:16px;background:var(--accent)}
+.server-icon.add{color:#3ba55d;font-size:25px}
+.sidebar{width:245px;background:var(--side);display:flex;flex-direction:column;min-width:0}
+.server-heading{padding:20px 15px;font-weight:bold;border-bottom:1px solid var(--border);display:flex;justify-content:space-between}
+.channels{padding:15px;flex:1;overflow-y:auto}
+.channel-label{font-size:12px;color:var(--muted);font-weight:bold;margin:15px 0 8px}
+.channel{padding:9px;border-radius:5px;color:var(--muted);cursor:pointer;margin:2px 0}
+.channel:hover,.channel.active{background:#404249;color:white}
+.profile{padding:10px;background:var(--rail);display:flex;align-items:center;gap:9px}
+.avatar{width:37px;height:37px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-weight:bold;flex-shrink:0;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.profile-info{min-width:0;flex:1}
+.profile-info strong,.profile-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-info small{color:var(--muted);margin-top:3px}
+.panel-actions{display:flex;gap:3px}
+.panel-actions button{padding:7px;background:transparent;color:var(--muted)}
+.chat-area{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-header{height:60px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;font-weight:bold;gap:10px}
+.chat-header span{color:var(--muted)}
+.messages{flex:1;overflow-y:auto;padding:20px}
+.welcome{text-align:center;margin:25vh auto 0;color:var(--muted)}
 .message{display:flex;gap:12px;margin:18px 0}
-.message-content{min-width:0}
-.message-top{font-size:13px;font-weight:bold}
-.message-top time{font-size:11px;color:#858994;font-weight:normal;margin-left:8px}
-.message-text{font-size:14px;line-height:1.5;color:#dcdee4;margin-top:5px;overflow-wrap:anywhere;white-space:pre-wrap}
-.chat-compose{padding:0 20px 20px}
-.compose-box{display:flex;align-items:center;gap:10px;background:#383a43;border-radius:8px;padding:8px 12px}
-.compose-box input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:white;padding:8px}
-.compose-box button{border:0;background:var(--blue);color:white;border-radius:5px;padding:9px 13px}
-.members{width:205px;background:var(--side);padding:18px 12px;overflow:auto;flex-shrink:0}
-.members h4{font-size:11px;color:#999da7;margin:5px 5px 15px}
-.member{display:flex;align-items:center;gap:9px;padding:7px 5px;color:#c4c6ce;font-size:13px}
-.online-dot{width:8px;height:8px;border-radius:50%;background:#43b581}
-.empty-note{color:#9699a3;font-size:13px;padding:10px}
-.modal-backdrop{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
-.modal{background:#24262d;border:1px solid #3a3c45;border-radius:10px;padding:24px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
-.modal h3{margin-top:0}
-.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
-.modal-actions button{padding:10px 14px;border:0;border-radius:5px}
-.cancel{background:#3a3c45;color:white}
-.confirm{background:var(--blue);color:white}
+.message-body{min-width:0}
+.message-name{font-weight:bold}
+.message-time{font-size:11px;color:var(--muted);margin-left:7px}
+.message-text{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.composer{padding:12px 18px 20px}
+.composer-inner{display:flex;gap:10px;background:var(--panel);padding:9px;border-radius:8px}
+.composer input{border:0;background:transparent}
+.members{width:200px;background:var(--side);padding:20px 12px;overflow-y:auto}
+.members h4{color:var(--muted);font-size:12px}
+.member{display:flex;align-items:center;gap:9px;padding:8px 0;color:var(--muted)}
+.member .avatar{width:30px;height:30px}
+.modal-backdrop{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:15px;z-index:10}
+.modal{width:min(480px,100%);max-height:90vh;overflow:auto;background:var(--panel);padding:24px;border-radius:10px}
+.modal h2{margin-top:0}
+.modal label{display:block;margin:15px 0 6px;color:var(--muted);font-size:13px}
+.modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:20px}
+.secondary{background:#4e5058}
+.danger{background:#da373c}
+.notice{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.5}
 @media(max-width:800px){.members{display:none}.sidebar{width:190px}}
-@media(max-width:560px){.server-rail{width:55px}.rail-icon{width:39px;height:39px}.sidebar{width:155px}.chat-body{padding:15px}.chat-compose{padding:0 10px 12px}.chat-header{padding:0 12px}.welcome h2{font-size:21px}}
+@media(max-width:520px){.server-rail{width:57px}.server-icon{width:40px;height:40px}.sidebar{width:155px}.profile-info{display:none}.panel-actions{flex-direction:column}.server-heading{padding:15px 8px}.channels{padding:8px}}
 </style>
 </head>
 <body>
 
-<section id="authScreen">
-<div class="auth-card">
-<div class="brand">RI<span>CORD</span></div>
-<div class="auth-sub">Your space. Your people. Your community.</div>
-<div id="loginForm">
-<h2>Welcome back!</h2>
-<label>Email</label>
-<input id="loginEmail" type="email" placeholder="Enter your email" autocomplete="email">
-<label>Password</label>
-<input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password">
-<button class="auth-btn" id="loginButton">Log In</button>
-<div class="auth-switch">Need an account? <a id="showSignup">Register</a></div>
+<div id="authScreen">
+ <div class="auth-card">
+  <h1>RICORD</h1>
+  <p id="authSubtitle">Welcome back. Sign in to continue.</p>
+  <div id="signupFields" class="hidden">
+   <input id="authUsername" placeholder="Username" maxlength="24">
+   <select id="accountType"><option value="member">Member</option><option value="creator">Creator</option></select>
+  </div>
+  <input id="authEmail" type="email" placeholder="Email address">
+  <input id="authPassword" type="password" placeholder="Password">
+  <button id="authSubmit">Login</button>
+  <div class="auth-switch" id="authSwitch">Need an account? Register</div>
+  <div id="authNotice" class="notice"></div>
+ </div>
 </div>
-<div id="signupForm" class="hidden">
-<h2>Create your account</h2>
-<label>Username</label>
-<input id="signupUsername" type="text" placeholder="Choose a username" maxlength="24" autocomplete="username">
-<label>Email</label>
-<input id="signupEmail" type="email" placeholder="Enter your email" autocomplete="email">
-<label>Password</label>
-<input id="signupPassword" type="password" placeholder="At least 6 characters" autocomplete="new-password">
-<label>Account type</label>
-<select id="signupType"><option value="member">Member</option><option value="creator">Creator</option></select>
-<button class="auth-btn" id="signupButton">Create Account</button>
-<div class="auth-switch">Already registered? <a id="showLogin">Log in</a></div>
-</div>
-<div id="authMessage" aria-live="polite"></div>
-</div>
-</section>
 
 <div id="app" class="hidden">
-<aside class="server-rail">
-<button class="rail-icon active" title="RICORD home">R</button>
-<div class="rail-divider"></div>
-<div id="serverIcons"></div>
-<button class="rail-icon add-server" id="addServerButton" title="Create server">+</button>
-</aside>
-<aside class="sidebar">
-<div class="server-header"><span id="serverName">RICORD Lounge</span><button id="addChannelButton" title="Create channel">+</button></div>
-<div class="channel-area"><div class="section-title">TEXT CHANNELS</div><div id="channelList"></div></div>
-<div class="user-panel">
-<div class="avatar" id="myAvatar">?</div>
-<div class="user-info"><strong id="myUsername">User</strong><small id="myAccountType">Member</small></div>
-<div class="panel-actions">
-<button id="profileButton" title="Edit profile">✎</button>
-<button id="settingsButton" title="Settings">⚙</button>
-<button id="logoutButton" title="Log out">⇥</button>
-</div>
-</div>
-</aside>
-<main class="chat-area">
-<div class="chat-header"><span>#</span><span id="currentChannel">general</span><small id="channelDescription">Welcome to RICORD</small></div>
-<div class="chat-body" id="chatBody">
-<div class="welcome"><div class="welcome-icon">#</div><h2>Welcome to #general!</h2><p>This is the beginning of this channel. Start a conversation.</p></div>
-<div id="messages"></div>
-</div>
-<div class="chat-compose"><div class="compose-box"><input id="messageInput" type="text" placeholder="Message #general" maxlength="1500"><button id="sendButton">Send</button></div></div>
-</main>
-<aside class="members"><h4>MEMBERS</h4><div class="member"><span class="online-dot"></span><span id="memberUsername">You</span></div><div class="empty-note">More members will appear when shared chat is connected.</div></aside>
+ <div class="server-rail" id="serverRail">
+  <div class="server-icon active" title="Home" onclick="selectServer('home')">R</div>
+  <div class="server-icon add" title="Create server" onclick="createServer()">+</div>
+ </div>
+ <aside class="sidebar">
+  <div class="server-heading"><span id="serverName">RICORD</span><button onclick="createChannel()">+</button></div>
+  <div class="channels">
+   <div class="channel-label">TEXT CHANNELS</div>
+   <div id="channelList"></div>
+   <button class="secondary" style="width:100%;margin-top:15px" onclick="createChannel()">+ Add channel</button>
+  </div>
+  <div class="profile">
+   <div class="avatar" id="myAvatar">R</div>
+   <div class="profile-info"><strong id="myName">User</strong><small id="myStatus">Online</small></div>
+   <div class="panel-actions">
+    <button title="Edit profile" onclick="openSettings()">⚙</button>
+    <button title="Log out" onclick="logout()">⇥</button>
+   </div>
+  </div>
+ </aside>
+ <main class="chat-area">
+  <header class="chat-header"><span>#</span><span id="channelTitle">general</span></header>
+  <div class="messages" id="messages"></div>
+  <div class="composer">
+   <div class="composer-inner">
+    <input id="messageInput" placeholder="Message #general" maxlength="2000">
+    <button onclick="sendMessage()">Send</button>
+   </div>
+  </div>
+ </main>
+ <aside class="members">
+  <h4>MEMBERS</h4>
+  <div class="member"><div class="avatar" id="memberAvatar">R</div><span id="memberName">You</span></div>
+ </aside>
 </div>
 
-<div id="modalBackdrop" class="modal-backdrop hidden">
-<div class="modal">
-<h3 id="modalTitle">Settings</h3>
-<div id="modalFields"></div>
-<div class="modal-actions"><button class="cancel" id="modalCancel">Cancel</button><button class="confirm" id="modalConfirm">Save</button></div>
-</div>
-</div>
+<div id="modalRoot"></div>
 
 <script>
-/* SUPABASE CONFIG */
 const SUPABASE_URL="https://rlmdlnrincaccyqwcree.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_7tmRrcgpi45azTop3GhlKQ_1eqxa9tG";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-
+const SUPABASE_KEY="sb_publishable_7tmRrcgpi45azTop3GhlKQ_1eqxa9tG";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let currentUser=null,currentProfile={},currentServerId="default",currentChannelId="general",modalAction=null;
 
-function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[char]));
-}
-function showAuthMessage(message,type){$("authMessage").textContent=message;$("authMessage").className=type||"";}
-function showLoginForm(){$("loginForm").classList.remove("hidden");$("signupForm").classList.add("hidden");showAuthMessage("","");}
-function showSignupForm(){$("signupForm").classList.remove("hidden");$("loginForm").classList.add("hidden");showAuthMessage("","");}
-function showLoginScreen(){$("app").classList.add("hidden");$("authScreen").classList.remove("hidden");showLoginForm();}
-$("showSignup").addEventListener("click",showSignupForm);
-$("showLogin").addEventListener("click",showLoginForm);
+let currentUser=null;
+let authMode="login";
+let activeServer="home";
+let activeChannel="general";
+let servers=[];
+let channels={};
+let preferences={};
+let messages={};
 
-/* LOGIN AND REGISTRATION */
-$("loginButton").addEventListener("click",async()=>{
-const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
-if(!email||!password){showAuthMessage("Enter your email and password.","error");return;}
-$("loginButton").disabled=true;$("loginButton").textContent="Logging in...";
-const {error}=await supabaseClient.auth.signInWithPassword({email,password});
-$("loginButton").disabled=false;$("loginButton").textContent="Log In";
-if(error)showAuthMessage(error.message,"error");
-});
-$("signupButton").addEventListener("click",async()=>{
-const username=$("signupUsername").value.trim(),email=$("signupEmail").value.trim(),password=$("signupPassword").value,accountType=$("signupType").value;
-if(!username||!email||!password){showAuthMessage("Complete all the fields.","error");return;}
-if(username.length<3){showAuthMessage("Username must be at least 3 characters.","error");return;}
-if(password.length<6){showAuthMessage("Password must be at least 6 characters.","error");return;}
-$("signupButton").disabled=true;$("signupButton").textContent="Creating account...";
-const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username,account_type:accountType}}});
-$("signupButton").disabled=false;$("signupButton").textContent="Create Account";
-if(error){showAuthMessage(error.message,"error");return;}
-if(data.session){showAuthMessage("Account created. Opening RICORD...","success");}
-else{showAuthMessage("Account created. Check your email for a confirmation link, then log in.","success");}
-});
-$("logoutButton").addEventListener("click",async()=>{await supabaseClient.auth.signOut();showLoginScreen();});
-
-/* PREFERENCES */
-function getUserPreferences(){
-try{return JSON.parse(localStorage.getItem("ricord_preferences_"+currentUser.id)||"{}");}
-catch{return {};}
+function storageKey(type){
+ return "ricord_"+type+"_"+currentUser.id;
 }
-function saveUserPreferences(prefs){
-localStorage.setItem("ricord_preferences_"+currentUser.id,JSON.stringify(prefs));
+function loadLocal(){
+ try{
+  servers=JSON.parse(localStorage.getItem(storageKey("servers"))||"[]");
+  channels=JSON.parse(localStorage.getItem(storageKey("channels"))||'{"home":["general","announcements"]}');
+  preferences=JSON.parse(localStorage.getItem(storageKey("preferences"))||"{}");
+  messages=JSON.parse(localStorage.getItem(storageKey("messages"))||"{}");
+ }catch(e){
+  servers=[];channels={home:["general","announcements"]};preferences={};messages={};
+ }
 }
-function applyTheme(theme){
-const root=document.documentElement;
-const black=theme==="black";
-root.style.setProperty("--bg",black?"#000000":"#111214");
-root.style.setProperty("--panel",black?"#080808":"#18191c");
-root.style.setProperty("--side",black?"#090909":"#202127");
-root.style.setProperty("--side2",black?"#111111":"#25262d");
-root.style.setProperty("--line",black?"#242424":"#303238");
+function saveLocal(){
+ localStorage.setItem(storageKey("servers"),JSON.stringify(servers));
+ localStorage.setItem(storageKey("channels"),JSON.stringify(channels));
+ localStorage.setItem(storageKey("preferences"),JSON.stringify(preferences));
+ localStorage.setItem(storageKey("messages"),JSON.stringify(messages));
+}
+function showAuth(mode){
+ authMode=mode;
+ $("signupFields").classList.toggle("hidden",mode!=="register");
+ $("authSubmit").textContent=mode==="login"?"Login":"Create account";
+ $("authSubtitle").textContent=mode==="login"?"Welcome back. Sign in to continue.":"Create your RICORD account.";
+ $("authSwitch").textContent=mode==="login"?"Need an account? Register":"Already registered? Login";
+ $("authNotice").textContent="";
+}
+$("authSwitch").onclick=()=>showAuth(authMode==="login"?"register":"login");
+$("authSubmit").onclick=async()=>{
+ const email=$("authEmail").value.trim();
+ const password=$("authPassword").value;
+ if(!email||!password){$("authNotice").textContent="Enter your email and password.";return}
+ $("authSubmit").disabled=true;
+ $("authNotice").textContent="Please wait...";
+ try{
+  if(authMode==="register"){
+   const username=$("authUsername").value.trim();
+   if(!username){$("authNotice").textContent="Enter a username.";return}
+   const {data,error}=await supabaseClient.auth.signUp({
+    email,password,
+    options:{data:{username,account_type:$("accountType").value}}
+   });
+   if(error)throw error;
+   if(!data.session){
+    $("authNotice").textContent="Check your email to confirm your account, then log in.";
+   }else{$("authNotice").textContent="Account created."}
+  }else{
+   const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+   if(error)throw error;
+  }
+ }catch(error){$("authNotice").textContent=error.message}
+ finally{$("authSubmit").disabled=false}
+};
+async function logout(){
+ await supabaseClient.auth.signOut();
+ currentUser=null;
+ $("app").classList.add("hidden");
+ $("authScreen").classList.remove("hidden");
+}
+function showLoginScreen(){
+ $("app").classList.add("hidden");
+ $("authScreen").classList.remove("hidden");
+ showAuth("login");
+}
+function openApp(user){
+ currentUser=user;
+ loadLocal();
+ $("authScreen").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ applyUserPreferences();
+ renderServers();
+ renderChannels();
+ renderMessages();
 }
 function applyUserPreferences(){
-const prefs=getUserPreferences();
-const username=currentProfile.username||"User";
-const displayName=prefs.displayName||username;
-$("myUsername").textContent=displayName;
-$("myAvatar").textContent=displayName.charAt(0).toUpperCase();
-$("memberUsername").textContent=displayName;
-$("myAvatar").style.backgroundColor=prefs.avatarColor||"#5865f2";
-$("myAccountType").textContent=(currentProfile.account_type||"member")+" · "+(prefs.status||"Online");
-applyTheme(prefs.theme||"dark");
+ const metadata=currentUser.user_metadata||{};
+ const username=preferences.username||metadata.username||currentUser.email.split("@")[0];
+ const displayName=preferences.displayName||username;
+ $("myName").textContent=displayName;
+ $("memberName").textContent=displayName;
+ $("myStatus").textContent=preferences.status||"Online";
+ $("myAvatar").textContent=displayName.charAt(0).toUpperCase();
+ $("memberAvatar").textContent=displayName.charAt(0).toUpperCase();
+ $("myAvatar").style.background=preferences.avatarColor||"#5865f2";
+ $("memberAvatar").style.background=preferences.avatarColor||"#5865f2";
+ document.body.classList.toggle("black",preferences.theme==="black");
 }
 function openSettings(){
-const prefs=getUserPreferences();
-const username=currentProfile.username||"";
-const displayName=prefs.displayName||username;
-openModal("RICORD Settings",`
-<label>Username</label><input id="settingsUsername" maxlength="24" value="${escapeHTML(username)}">
-<label>Display name</label><input id="settingsDisplayName" maxlength="32" value="${escapeHTML(displayName)}">
-<label>Avatar colour</label><select id="settingsAvatarColor">
-<option value="#5865f2">Discord Blue</option><option value="#ed4245">Red</option><option value="#43b581">Green</option><option value="#f0b232">Gold</option><option value="#9b59b6">Purple</option><option value="#111111">Black</option><option value="#ffffff">White</option>
-</select>
-<label>Status</label><select id="settingsStatus">
-<option value="Online">Online</option><option value="Idle">Idle</option><option value="Do Not Disturb">Do Not Disturb</option><option value="Invisible">Invisible</option>
-</select>
-<label>Appearance</label><select id="settingsTheme"><option value="dark">Dark</option><option value="black">Pure Black</option></select>
-`,async()=>{
-const newUsername=$("settingsUsername").value.trim(),displayName=$("settingsDisplayName").value.trim();
-if(newUsername.length<3){alert("Username must be at least 3 characters.");return;}
-if(!displayName){alert("Enter a display name.");return;}
-const {data,error}=await supabaseClient.auth.updateUser({data:{...currentProfile,username:newUsername}});
-if(error){alert(error.message);return;}
-currentProfile=data.user.user_metadata||currentProfile;
-saveUserPreferences({displayName,avatarColor:$("settingsAvatarColor").value,status:$("settingsStatus").value,theme:$("settingsTheme").value});
-closeModal();applyUserPreferences();
-});
-$("settingsAvatarColor").value=prefs.avatarColor||"#5865f2";
-$("settingsStatus").value=prefs.status||"Online";
-$("settingsTheme").value=prefs.theme||"dark";
+ const metadata=currentUser.user_metadata||{};
+ const username=preferences.username||metadata.username||"";
+ const displayName=preferences.displayName||username;
+ $("modalRoot").innerHTML=`
+ <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+   <h2>User Settings</h2>
+   <label>Username</label>
+   <input id="prefUsername" maxlength="24" value="${escapeHTML(username)}">
+   <label>Display name</label>
+   <input id="prefDisplay" maxlength="32" value="${escapeHTML(displayName)}">
+   <label>Status</label>
+   <select id="prefStatus">
+    <option>Online</option><option>Idle</option><option>Do Not Disturb</option><option>Invisible</option>
+   </select>
+   <label>Avatar colour</label>
+   <input id="prefColor" type="color" value="${preferences.avatarColor||"#5865f2"}">
+   <label>Appearance</label>
+   <select id="prefTheme"><option value="dark">Classic dark</option><option value="black">Pure black</option></select>
+   <div class="modal-actions">
+    <button class="secondary" onclick="closeModal()">Cancel</button>
+    <button onclick="saveSettings()">Save changes</button>
+   </div>
+   <div class="notice" id="settingsNotice"></div>
+  </div>
+ </div>`;
+ $("prefStatus").value=preferences.status||"Online";
+ $("prefTheme").value=preferences.theme||"dark";
 }
-$("settingsButton").addEventListener("click",openSettings);
-
-/* PROFILE EDITING */
-$("profileButton").addEventListener("click",openSettings);
-
-/* LOCAL DATA */
-function getStoredData(){
-try{return JSON.parse(localStorage.getItem("ricord_data")||"{}");}catch{return {};}
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
-function saveStoredData(data){localStorage.setItem("ricord_data",JSON.stringify(data));}
-function getServers(){
-const data=getStoredData();
-if(!data.servers){data.servers=[{id:"default",name:"RICORD Lounge",channels:[{id:"general",name:"general"}]}];saveStoredData(data);}
-return data.servers;
-}
-function getCurrentServer(){return getServers().find(server=>server.id===currentServerId)||getServers()[0];}
-function getMessages(){
-const data=getStoredData(),key=currentServerId+"_"+currentChannelId;
-return data.messages&&data.messages[key]?data.messages[key]:[];
-}
-function saveMessage(message){
-const data=getStoredData();
-if(!data.messages)data.messages={};
-const key=currentServerId+"_"+currentChannelId;
-if(!data.messages[key])data.messages[key]=[];
-data.messages[key].push(message);saveStoredData(data);
-}
-
-/* APP */
-async function openApp(user){
-currentUser=user;currentProfile=user.user_metadata||{};
-$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");
-applyUserPreferences();renderServers();renderChannels();renderMessages();
+function closeModal(){$("modalRoot").innerHTML=""}
+async function saveSettings(){
+ const username=$("prefUsername").value.trim();
+ const displayName=$("prefDisplay").value.trim();
+ if(!username||!displayName){$("settingsNotice").textContent="Username and display name are required.";return}
+ try{
+  const {error}=await supabaseClient.auth.updateUser({data:{username}});
+  if(error)throw error;
+  preferences={
+   ...preferences,
+   username,displayName,
+   status:$("prefStatus").value,
+   avatarColor:$("prefColor").value,
+   theme:$("prefTheme").value
+  };
+  saveLocal();
+  applyUserPreferences();
+  closeModal();
+ }catch(error){$("settingsNotice").textContent=error.message}
 }
 function renderServers(){
-const servers=getServers();
-$("serverIcons").innerHTML=servers.map(server=>`<button class="rail-icon ${server.id===currentServerId?"active":""}" data-server="${escapeHTML(server.id)}" title="${escapeHTML(server.name)}">${escapeHTML(server.name.charAt(0).toUpperCase())}</button>`).join("");
-$("serverIcons").querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{
-currentServerId=button.dataset.server;
-const server=getCurrentServer();currentChannelId=server.channels[0].id;
-renderServers();renderChannels();renderMessages();
-}));
-$("serverName").textContent=getCurrentServer().name;
+ $("serverRail").querySelectorAll(".custom-server").forEach(el=>el.remove());
+ servers.forEach(server=>{
+  const el=document.createElement("div");
+  el.className="server-icon custom-server"+(activeServer===server.id?" active":"");
+  el.textContent=server.name.charAt(0).toUpperCase();
+  el.title=server.name;
+  el.onclick=()=>selectServer(server.id);
+  $("serverRail").insertBefore(el,$("serverRail").lastElementChild);
+ });
+ $("serverName").textContent=activeServer==="home"?"RICORD":servers.find(s=>s.id===activeServer)?.name||"Server";
+}
+function selectServer(id){
+ activeServer=id;
+ activeChannel=(channels[id]||["general"])[0];
+ renderServers();renderChannels();renderMessages();
+}
+function createServer(){
+ const name=prompt("Enter a server name:");
+ if(!name||!name.trim())return;
+ const server={id:"server_"+Date.now(),name:name.trim()};
+ servers.push(server);channels[server.id]=["general"];
+ activeServer=server.id;activeChannel="general";
+ saveLocal();renderServers();renderChannels();renderMessages();
 }
 function renderChannels(){
-const server=getCurrentServer();
-if(!server.channels.length)server.channels.push({id:"general",name:"general"});
-if(!server.channels.some(channel=>channel.id===currentChannelId))currentChannelId=server.channels[0].id;
-$("serverName").textContent=server.name;
-$("channelList").innerHTML=server.channels.map(channel=>`<div class="channel ${channel.id===currentChannelId?"active":""}" data-channel="${escapeHTML(channel.id)}"><span>#</span>${escapeHTML(channel.name)}</div>`).join("");
-$("channelList").querySelectorAll(".channel").forEach(element=>element.addEventListener("click",()=>{
-currentChannelId=element.dataset.channel;renderChannels();renderMessages();
-}));
-const active=server.channels.find(channel=>channel.id===currentChannelId);
-$("currentChannel").textContent=active.name;
-$("messageInput").placeholder="Message #"+active.name;
+ const list=$("channelList");
+ list.innerHTML="";
+ (channels[activeServer]||[]).forEach(name=>{
+  const el=document.createElement("div");
+  el.className="channel"+(activeChannel===name?" active":"");
+  el.textContent="# "+name;
+  el.onclick=()=>{activeChannel=name;renderChannels();renderMessages()};
+  list.appendChild(el);
+ });
+ $("channelTitle").textContent=activeChannel;
+ $("messageInput").placeholder="Message #"+activeChannel;
 }
+function createChannel(){
+ const name=prompt("Enter a channel name:");
+ if(!name||!name.trim())return;
+ if(!channels[activeServer])channels[activeServer]=[];
+ const clean=name.trim().toLowerCase().replace(/[^a-z0-9-_]/g,"-").slice(0,32);
+ if(!clean)return;
+ if(channels[activeServer].includes(clean)){alert("That channel already exists.");return}
+ channels[activeServer].push(clean);
+ activeChannel=clean;saveLocal();renderChannels();renderMessages();
+}
+function messageKey(){return activeServer+"_"+activeChannel}
 function renderMessages(){
-$("messages").innerHTML=getMessages().map(message=>`<div class="message"><div class="avatar">${escapeHTML(message.username.charAt(0).toUpperCase())}</div><div class="message-content"><div class="message-top">${escapeHTML(message.username)} <time>${escapeHTML(message.time)}</time></div><div class="message-text">${escapeHTML(message.text)}</div></div></div>`).join("");
-$("chatBody").scrollTop=$("chatBody").scrollHeight;
+ const list=$("messages");
+ list.innerHTML="";
+ const data=messages[messageKey()]||[];
+ if(!data.length){
+  list.innerHTML='<div class="welcome"><h2>Welcome to #'+escapeHTML(activeChannel)+'</h2><p>This is the beginning of this channel.</p></div>';
+  return;
+ }
+ data.forEach(message=>{
+  const item=document.createElement("div");
+  item.className="message";
+  const avatar=document.createElement("div");
+  avatar.className="avatar";
+  avatar.textContent=message.name.charAt(0).toUpperCase();
+  const body=document.createElement("div");
+  body.className="message-body";
+  const heading=document.createElement("div");
+  heading.innerHTML="<span class='message-name'>"+escapeHTML(message.name)+"</span><span class='message-time'>"+escapeHTML(message.time)+"</span>";
+  const text=document.createElement("div");
+  text.className="message-text";
+  text.textContent=message.text;
+  body.append(heading,text);item.append(avatar,body);list.appendChild(item);
+ });
+ list.scrollTop=list.scrollHeight;
 }
 function sendMessage(){
-const input=$("messageInput"),text=input.value.trim();
-if(!text||!currentUser)return;
-const username=getUserPreferences().displayName||currentProfile.username||currentUser.email.split("@")[0];
-const now=new Date();
-saveMessage({username,text,time:now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})});
-input.value="";renderMessages();
+ const input=$("messageInput");
+ const text=input.value.trim();
+ if(!text)return;
+ const key=messageKey();
+ if(!messages[key])messages[key]=[];
+ messages[key].push({
+  name:preferences.displayName||preferences.username||currentUser.user_metadata.username||currentUser.email.split("@")[0],
+  text,time:new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})
+ });
+ input.value="";saveLocal();renderMessages();
 }
-$("sendButton").addEventListener("click",sendMessage);
-$("messageInput").addEventListener("keydown",event=>{if(event.key==="Enter")sendMessage();});
-
-/* MODALS */
-function openModal(title,fields,action){
-$("modalTitle").textContent=title;$("modalFields").innerHTML=fields;modalAction=action;$("modalBackdrop").classList.remove("hidden");
-}
-function closeModal(){$("modalBackdrop").classList.add("hidden");modalAction=null;}
-$("modalCancel").addEventListener("click",closeModal);
-$("modalBackdrop").addEventListener("click",event=>{if(event.target===$("modalBackdrop"))closeModal();});
-$("modalConfirm").addEventListener("click",()=>{if(modalAction)modalAction();});
-
-/* SERVER CREATION */
-$("addServerButton").addEventListener("click",()=>{
-openModal("Create a server",`<label>Server name</label><input id="newServerName" maxlength="30" placeholder="My Community">`,()=>{
-const name=$("newServerName").value.trim();if(!name)return;
-const servers=getServers(),server={id:"server_"+Date.now(),name,channels:[{id:"general",name:"general"}]};
-servers.push(server);const data=getStoredData();data.servers=servers;saveStoredData(data);
-currentServerId=server.id;currentChannelId="general";closeModal();renderServers();renderChannels();renderMessages();
+$("messageInput").addEventListener("keydown",event=>{
+ if(event.key==="Enter")sendMessage();
 });
-});
-$("addChannelButton").addEventListener("click",()=>{
-openModal("Create a channel",`<label>Channel name</label><input id="newChannelName" maxlength="30" placeholder="new-channel">`,()=>{
-const name=$("newChannelName").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"-");if(!name)return;
-const servers=getServers(),server=servers.find(item=>item.id===currentServerId);
-if(!server)return;
-if(server.channels.some(channel=>channel.name===name)){alert("That channel already exists.");return;}
-const channel={id:"channel_"+Date.now(),name};server.channels.push(channel);
-const data=getStoredData();data.servers=servers;saveStoredData(data);
-currentChannelId=channel.id;closeModal();renderChannels();renderMessages();
-});
-});
-
-/* SESSION */
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-if(session&&session.user){setTimeout(()=>openApp(session.user),0);}
-else{showLoginScreen();}
+ if(session?.user)openApp(session.user);
+ else if(event==="SIGNED_OUT")showLoginScreen();
 });
-async function startRICORD(){
-const {data,error}=await supabaseClient.auth.getSession();
-if(error){showLoginScreen();showAuthMessage("Could not check your session: "+error.message,"error");return;}
-if(data.session)await openApp(data.session.user);else showLoginScreen();
-}
-if(window.supabase){startRICORD();}
-else{showLoginScreen();showAuthMessage("Could not load the authentication library. Refresh the page.","error");}
+(async()=>{
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ if(session?.user)openApp(session.user);
+ else showLoginScreen();
+})();
 </script>
 </body>
 </html>
