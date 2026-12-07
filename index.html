@@ -1,0 +1,519 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RICORD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#313338;color:#dbdee1;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+button{cursor:pointer;font-family:inherit}
+.app{height:100vh;display:flex}
+
+/* SERVER BAR */
+.servers{width:72px;background:#1e1f22;display:flex;align-items:center;flex-direction:column;padding:12px 0;gap:10px;overflow-y:auto;flex-shrink:0}
+.server-icon{width:48px;height:48px;border-radius:50%;background:#313338;color:white;display:grid;place-items:center;font-weight:bold;font-size:17px;border:0;transition:.15s;position:relative}
+.server-icon:hover,.server-icon.selected{border-radius:16px;background:#5865f2}
+.server-icon.add{color:#23a559;font-size:26px}
+.server-icon.add:hover{background:#23a559;color:white}
+.server-divider{width:32px;height:2px;background:#35363c}
+.server-icon.selected:before{content:"";position:absolute;left:-12px;width:4px;height:34px;background:white;border-radius:0 5px 5px 0}
+
+/* CHANNEL SIDEBAR */
+.sidebar{width:240px;background:#2b2d31;display:flex;flex-direction:column;flex-shrink:0}
+.server-heading{height:49px;border-bottom:1px solid #202225;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-weight:bold;box-shadow:0 1px 3px #222}
+.server-heading button{background:none;border:0;color:#b5bac1;font-size:20px}
+.channel-area{padding:15px 9px;flex:1;overflow-y:auto}
+.category{font-size:11px;color:#949ba4;font-weight:bold;padding:10px 7px;display:flex;justify-content:space-between;align-items:center}
+.category button{border:0;background:none;color:#949ba4;font-size:19px}
+.channel{height:34px;display:flex;align-items:center;gap:8px;padding:0 9px;border-radius:5px;color:#949ba4;cursor:pointer;margin-bottom:2px}
+.channel:hover{background:#35373c;color:#dbdee1}
+.channel.active{background:#404249;color:white}
+.channel .hash{font-size:20px;color:#80848e}
+.user-panel{height:55px;background:#232428;padding:8px;display:flex;align-items:center;gap:9px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#5865f2;color:white;display:grid;place-items:center;font-weight:bold;flex-shrink:0}
+.user-details{min-width:0;flex:1}
+.user-details strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.user-details small{font-size:11px;color:#949ba4}
+.user-actions{display:flex;gap:7px}
+.user-actions button{background:none;border:0;color:#b5bac1;font-size:17px}
+
+/* MAIN */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:49px;border-bottom:1px solid #26272b;display:flex;align-items:center;padding:0 17px;gap:12px;box-shadow:0 1px 3px #222;flex-shrink:0}
+.topbar .hash{font-size:24px;color:#949ba4}
+.topbar strong{font-size:15px}
+.topbar .topic{color:#949ba4;font-size:12px;border-left:1px solid #4a4c52;padding-left:12px;margin-left:3px}
+.top-actions{margin-left:auto;display:flex;gap:17px}
+.top-actions button{background:none;border:0;color:#b5bac1;font-size:19px}
+.content{flex:1;display:flex;min-height:0}
+.chat{flex:1;min-width:0;display:flex;flex-direction:column}
+.messages{flex:1;overflow-y:auto;padding:20px 18px}
+.welcome{border-bottom:1px solid #41434a;padding:0 0 18px;margin-bottom:20px}
+.welcome-icon{width:65px;height:65px;background:#41434a;border-radius:50%;display:grid;place-items:center;font-size:34px;margin-bottom:15px}
+.welcome h2{margin:0 0 8px;font-size:28px}
+.welcome p{color:#949ba4;font-size:14px}
+.message{display:flex;gap:13px;margin:18px 0}
+.message-avatar{width:40px;height:40px;border-radius:50%;background:#5865f2;display:grid;place-items:center;color:white;font-weight:bold;flex-shrink:0}
+.message-body{min-width:0}
+.message-header{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.message-header strong{font-size:14px;color:white}
+.message-header time{font-size:11px;color:#949ba4}
+.message-text{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.message-input-area{padding:0 17px 23px}
+.message-input{min-height:48px;background:#383a40;border-radius:8px;display:flex;align-items:center;padding:0 12px;gap:10px}
+.message-input button{background:none;border:0;color:#b5bac1;font-size:23px}
+.message-input input{background:transparent;border:0;outline:0;color:white;font-size:14px;flex:1;min-width:0}
+.message-input input::placeholder{color:#949ba4}
+.send{color:#5865f2!important}
+
+/* MEMBER LIST */
+.members{width:210px;background:#313338;padding:20px 10px;overflow-y:auto;flex-shrink:0}
+.member-title{font-size:12px;color:#949ba4;font-weight:bold;margin:0 8px 14px}
+.member{display:flex;align-items:center;gap:10px;padding:7px;border-radius:5px;color:#dbdee1;font-size:13px}
+.member:hover{background:#393b42}
+.member .avatar{width:30px;height:30px;font-size:11px}
+.online-dot{width:9px;height:9px;background:#23a559;border:2px solid #313338;border-radius:50%;position:relative;margin-left:-19px;margin-top:20px}
+.offline-dot{background:#80848e}
+
+/* MODALS */
+.modal-bg{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:100;padding:15px}
+.modal{background:#313338;border-radius:8px;width:100%;max-width:420px;padding:24px;box-shadow:0 10px 40px #0008}
+.modal h2{margin-top:0}
+.modal p{color:#b5bac1;font-size:13px;line-height:1.5}
+.modal input,.modal select{width:100%;padding:12px;background:#1e1f22;border:1px solid #1e1f22;border-radius:5px;color:white;margin:8px 0 15px;outline:none}
+.modal-buttons{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.primary{background:#5865f2;color:white;border:0;border-radius:4px;padding:10px 18px}
+.primary:hover{background:#4752c4}
+.secondary{background:#4e5058;color:white;border:0;border-radius:4px;padding:10px 18px}
+.close{background:none;border:0;color:#b5bac1;font-size:22px;float:right}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:white;padding:12px 18px;border-radius:6px;display:none;z-index:200;font-size:13px}
+.empty{text-align:center;color:#949ba4;padding:30px;font-size:14px}
+@media(max-width:850px){.members{display:none}}
+@media(max-width:600px){.sidebar{width:185px}.servers{width:58px}.server-icon{width:42px;height:42px}.topbar .topic{display:none}}
+@media(max-width:420px){.sidebar{width:150px}.user-actions{display:none}.topbar{padding:0 9px}.messages{padding:12px}.message-input-area{padding:0 9px 12px}}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- SERVER ICONS -->
+<aside class="servers" id="serverList">
+ <button class="server-icon selected" title="RICORD" onclick="switchServer(0)">R</button>
+ <div class="server-divider"></div>
+ <button class="server-icon add" title="Create server" onclick="openModal('serverModal')">+</button>
+</aside>
+
+<!-- CHANNELS -->
+<aside class="sidebar">
+ <div class="server-heading">
+  <span id="serverName">RICORD Community</span>
+  <button onclick="openModal('serverOptions')">⌄</button>
+ </div>
+ <div class="channel-area">
+  <div class="category">TEXT CHANNELS <button onclick="openChannelModal()">+</button></div>
+  <div id="channelList"></div>
+  <div class="category">VOICE CHANNELS <button onclick="voiceNotice()">+</button></div>
+  <div class="channel" onclick="voiceNotice()"><span class="hash">◖</span> General Voice</div>
+  <div class="channel" onclick="voiceNotice()"><span class="hash">◖</span> Gaming</div>
+ </div>
+ <div class="user-panel">
+  <div class="avatar" id="myAvatar">R</div>
+  <div class="user-details">
+   <strong id="myName">Ricky</strong>
+   <small>Online</small>
+  </div>
+  <div class="user-actions">
+   <button title="Profile" onclick="openModal('profileModal')">⚙</button>
+  </div>
+ </div>
+</aside>
+
+<!-- CHAT -->
+<main class="main">
+ <header class="topbar">
+  <span class="hash">#</span>
+  <strong id="channelTitle">general</strong>
+  <span class="topic" id="channelTopic">Welcome to the community!</span>
+  <div class="top-actions">
+   <button title="Notifications" onclick="notify('Notifications are enabled in this prototype.')">♧</button>
+   <button title="Members" onclick="toggleMembers()">♟</button>
+   <button title="Search" onclick="openModal('searchModal')">⌕</button>
+  </div>
+ </header>
+
+ <div class="content">
+  <section class="chat">
+   <div class="messages" id="messages">
+    <div class="welcome">
+     <div class="welcome-icon">#</div>
+     <h2>Welcome to #general!</h2>
+     <p>This is the beginning of the channel. Start a conversation.</p>
+    </div>
+   </div>
+   <div class="message-input-area">
+    <div class="message-input">
+     <button title="Add attachment" onclick="notify('Attachments will be added in a future update.')">+</button>
+     <input id="messageInput" placeholder="Message #general" maxlength="2000">
+     <button title="Emoji" onclick="addEmoji()">☺</button>
+     <button class="send" title="Send" onclick="sendMessage()">➤</button>
+    </div>
+   </div>
+  </section>
+
+  <aside class="members" id="membersPanel">
+   <div class="member-title">ONLINE — <span id="memberCount">3</span></div>
+   <div id="memberList"></div>
+  </aside>
+ </div>
+</main>
+</div>
+
+<!-- CREATE SERVER -->
+<div class="modal-bg" id="serverModal">
+ <div class="modal">
+  <button class="close" onclick="closeModal('serverModal')">×</button>
+  <h2>Create a server</h2>
+  <p>Create a space for your friends or community.</p>
+  <label>Server name</label>
+  <input id="newServerName" placeholder="My community" maxlength="30">
+  <div class="modal-buttons">
+   <button class="secondary" onclick="closeModal('serverModal')">Cancel</button>
+   <button class="primary" onclick="createServer()">Create server</button>
+  </div>
+ </div>
+</div>
+
+<!-- CREATE CHANNEL -->
+<div class="modal-bg" id="channelModal">
+ <div class="modal">
+  <button class="close" onclick="closeModal('channelModal')">×</button>
+  <h2>Create a channel</h2>
+  <p>Add a new text channel to your server.</p>
+  <input id="newChannelName" placeholder="new-channel" maxlength="30">
+  <div class="modal-buttons">
+   <button class="secondary" onclick="closeModal('channelModal')">Cancel</button>
+   <button class="primary" onclick="createChannel()">Create channel</button>
+  </div>
+ </div>
+</div>
+
+<!-- PROFILE -->
+<div class="modal-bg" id="profileModal">
+ <div class="modal">
+  <button class="close" onclick="closeModal('profileModal')">×</button>
+  <h2>Your profile</h2>
+  <p>Change how your name appears in RICORD.</p>
+  <label>Display name</label>
+  <input id="profileNameInput" maxlength="24">
+  <div class="modal-buttons">
+   <button class="secondary" onclick="closeModal('profileModal')">Cancel</button>
+   <button class="primary" onclick="saveProfile()">Save changes</button>
+  </div>
+ </div>
+</div>
+
+<!-- SERVER OPTIONS -->
+<div class="modal-bg" id="serverOptions">
+ <div class="modal">
+  <button class="close" onclick="closeModal('serverOptions')">×</button>
+  <h2>Server options</h2>
+  <p>Manage this local server.</p>
+  <button class="secondary" onclick="renameServer()">Rename server</button>
+  <div class="modal-buttons"><button class="primary" onclick="closeModal('serverOptions')">Close</button></div>
+ </div>
+</div>
+
+<!-- SEARCH -->
+<div class="modal-bg" id="searchModal">
+ <div class="modal">
+  <button class="close" onclick="closeModal('searchModal')">×</button>
+  <h2>Search messages</h2>
+  <input id="searchInput" placeholder="Search this channel...">
+  <div id="searchResults"></div>
+  <div class="modal-buttons"><button class="primary" onclick="searchMessages()">Search</button></div>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* RICORD DATA */
+const STORAGE_KEY="ricord_classic_v1";
+
+let state=JSON.parse(localStorage.getItem(STORAGE_KEY))||{
+ username:"Ricky",
+ activeServer:0,
+ servers:[
+  {
+   name:"RICORD Community",
+   channels:[
+    {name:"general",messages:[]},
+    {name:"introductions",messages:[]},
+    {name:"media",messages:[]},
+    {name:"gaming",messages:[]}
+   ]
+  }
+ ]
+};
+
+let activeChannel=0;
+let membersVisible=true;
+
+function save(){
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+}
+
+function currentServer(){
+ return state.servers[state.activeServer];
+}
+
+function currentChannel(){
+ return currentServer().channels[activeChannel];
+}
+
+function safe(text){
+ return String(text).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+/* NOTIFICATIONS */
+function notify(message){
+ let toast=document.getElementById("toast");
+ toast.textContent=message;
+ toast.style.display="block";
+ clearTimeout(notify.timer);
+ notify.timer=setTimeout(()=>toast.style.display="none",2500);
+}
+
+/* MODALS */
+function openModal(id){
+ document.getElementById(id).style.display="flex";
+ if(id==="profileModal"){
+  document.getElementById("profileNameInput").value=state.username;
+ }
+}
+function closeModal(id){
+ document.getElementById(id).style.display="none";
+}
+
+/* SERVER RENDERING */
+function renderServers(){
+ let holder=document.getElementById("serverList");
+ holder.innerHTML="";
+ state.servers.forEach((server,index)=>{
+  let button=document.createElement("button");
+  button.className="server-icon"+(index===state.activeServer?" selected":"");
+  button.textContent=server.name.charAt(0).toUpperCase();
+  button.title=server.name;
+  button.onclick=()=>switchServer(index);
+  holder.appendChild(button);
+ });
+ let divider=document.createElement("div");
+ divider.className="server-divider";
+ holder.appendChild(divider);
+ let add=document.createElement("button");
+ add.className="server-icon add";
+ add.textContent="+";
+ add.title="Create server";
+ add.onclick=()=>openModal("serverModal");
+ holder.appendChild(add);
+}
+
+function switchServer(index){
+ state.activeServer=index;
+ activeChannel=0;
+ save();
+ renderAll();
+}
+
+/* CHANNELS */
+function renderChannels(){
+ let holder=document.getElementById("channelList");
+ holder.innerHTML="";
+ currentServer().channels.forEach((channel,index)=>{
+  let div=document.createElement("div");
+  div.className="channel"+(index===activeChannel?" active":"");
+  div.innerHTML='<span class="hash">#</span><span>'+safe(channel.name)+'</span>';
+  div.onclick=()=>selectChannel(index);
+  holder.appendChild(div);
+ });
+ document.getElementById("serverName").textContent=currentServer().name;
+}
+
+function selectChannel(index){
+ activeChannel=index;
+ renderAll();
+}
+
+function openChannelModal(){
+ document.getElementById("newChannelName").value="";
+ openModal("channelModal");
+}
+
+function createChannel(){
+ let name=document.getElementById("newChannelName").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-");
+ if(!name){notify("Enter a channel name.");return}
+ if(currentServer().channels.some(c=>c.name===name)){
+  notify("That channel already exists.");
+  return;
+ }
+ currentServer().channels.push({name,messages:[]});
+ activeChannel=currentServer().channels.length-1;
+ save();
+ closeModal("channelModal");
+ renderAll();
+ notify("Channel created.");
+}
+
+/* SERVER CREATION */
+function createServer(){
+ let name=document.getElementById("newServerName").value.trim();
+ if(!name){notify("Enter a server name.");return}
+ state.servers.push({
+  name,
+  channels:[
+   {name:"general",messages:[]},
+   {name:"introductions",messages:[]}
+  ]
+ });
+ state.activeServer=state.servers.length-1;
+ activeChannel=0;
+ save();
+ closeModal("serverModal");
+ renderAll();
+ notify("Server created.");
+}
+
+/* CHAT */
+function renderMessages(){
+ let holder=document.getElementById("messages");
+ let channel=currentChannel();
+ document.getElementById("channelTitle").textContent=channel.name;
+ document.getElementById("channelTopic").textContent="Welcome to #"+channel.name;
+ document.getElementById("messageInput").placeholder="Message #"+channel.name;
+
+ let html='<div class="welcome"><div class="welcome-icon">#</div><h2>Welcome to #'+safe(channel.name)+'!</h2><p>This is the beginning of the channel. Start a conversation.</p></div>';
+
+ channel.messages.forEach(message=>{
+  html+='<div class="message">';
+  html+='<div class="message-avatar">'+safe(message.username.charAt(0).toUpperCase())+'</div>';
+  html+='<div class="message-body"><div class="message-header"><strong>'+safe(message.username)+'</strong><time>'+safe(message.time)+'</time></div>';
+  html+='<div class="message-text">'+safe(message.text).replace(/\n/g,"<br>")+'</div></div></div>';
+ });
+ holder.innerHTML=html;
+ holder.scrollTop=holder.scrollHeight;
+}
+
+function sendMessage(){
+ let input=document.getElementById("messageInput");
+ let text=input.value.trim();
+ if(!text)return;
+ currentChannel().messages.push({
+  username:state.username,
+  text,
+  time:new Date().toLocaleTimeString([],{
+   hour:"2-digit",minute:"2-digit"
+  })
+ });
+ input.value="";
+ save();
+ renderMessages();
+}
+
+document.getElementById("messageInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+
+function addEmoji(){
+ let input=document.getElementById("messageInput");
+ input.value+=" 😊";
+ input.focus();
+}
+
+/* MEMBERS */
+function renderMembers(){
+ let people=[
+  {name:state.username,color:"#5865f2"},
+  {name:"RICORD Bot",color:"#23a559"},
+  {name:"Community",color:"#e09b45"}
+ ];
+ let holder=document.getElementById("memberList");
+ holder.innerHTML="";
+ people.forEach(person=>{
+  let row=document.createElement("div");
+  row.className="member";
+  row.innerHTML='<div class="avatar" style="background:'+person.color+'">'+safe(person.name.charAt(0))+'</div><span class="online-dot"></span><span>'+safe(person.name)+'</span>';
+  holder.appendChild(row);
+ });
+ document.getElementById("memberCount").textContent=people.length;
+}
+
+function toggleMembers(){
+ membersVisible=!membersVisible;
+ document.getElementById("membersPanel").style.display=membersVisible?"block":"none";
+}
+
+/* PROFILE */
+function saveProfile(){
+ let name=document.getElementById("profileNameInput").value.trim();
+ if(!name){notify("Enter a display name.");return}
+ state.username=name.slice(0,24);
+ save();
+ closeModal("profileModal");
+ renderAll();
+ notify("Profile updated.");
+}
+
+/* RENAME SERVER */
+function renameServer(){
+ let name=prompt("Enter the new server name:",currentServer().name);
+ if(!name||!name.trim())return;
+ currentServer().name=name.trim().slice(0,30);
+ save();
+ closeModal("serverOptions");
+ renderAll();
+}
+
+/* SEARCH */
+function searchMessages(){
+ let query=document.getElementById("searchInput").value.trim().toLowerCase();
+ let results=document.getElementById("searchResults");
+ results.innerHTML="";
+ if(!query){results.textContent="Enter a search term.";return}
+ let matches=currentChannel().messages.filter(m=>m.text.toLowerCase().includes(query));
+ if(!matches.length){results.textContent="No messages found.";return}
+ matches.forEach(m=>{
+  let p=document.createElement("p");
+  p.style.background="#232428";
+  p.style.padding="10px";
+  p.style.borderRadius="5px";
+  p.textContent=m.username+": "+m.text;
+  results.appendChild(p);
+ });
+}
+
+function voiceNotice(){
+ notify("Voice channels are visual placeholders. Real voice requires a server and WebRTC.");
+}
+
+/* REFRESH UI */
+function renderAll(){
+ renderServers();
+ renderChannels();
+ renderMessages();
+ renderMembers();
+ document.getElementById("myName").textContent=state.username;
+ document.getElementById("myAvatar").textContent=state.username.charAt(0).toUpperCase();
+}
+
+renderAll();
+</script>
+</body>
+</html>
