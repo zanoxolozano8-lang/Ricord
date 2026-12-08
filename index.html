@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -67,6 +66,27 @@ input,textarea,select{background:var(--rail);color:var(--text);border:1px solid 
 .secondary{background:#4e5058}
 .danger{background:#da373c}
 .notice{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.5}
+
+#app.settings-open .chat-area,#app.settings-open .members{display:none}
+#settingsPage{display:none;flex:1;min-width:0;overflow-y:auto;background:var(--bg);padding:28px}
+#app.settings-open #settingsPage{display:block}
+.settings-wrap{max-width:850px;margin:0 auto}
+.settings-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.settings-top h1{margin:0;font-size:25px}
+.settings-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px;margin:15px 0}
+.settings-card h3{margin:0 0 5px}
+.settings-card p,.settings-help{color:var(--muted);font-size:13px;line-height:1.5}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.settings-field label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+.settings-preview{border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--rail);margin-top:12px}
+.settings-banner{height:105px;background:var(--panel) center/cover no-repeat}
+.settings-preview-user{display:flex;align-items:center;gap:12px;padding:12px}
+.settings-preview-user .avatar{width:48px;height:48px}
+.settings-preview-user strong,.settings-preview-user small{display:block}
+.settings-preview-user small{color:var(--muted);margin-top:4px}
+.settings-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.settings-message{font-size:13px;color:var(--muted);margin-top:12px;min-height:18px}
+@media(max-width:650px){#settingsPage{padding:16px}.settings-grid{grid-template-columns:1fr}.settings-top{align-items:flex-start}}
 @media(max-width:800px){.members{display:none}.sidebar{width:190px}}
 @media(max-width:520px){.server-rail{width:57px}.server-icon{width:40px;height:40px}.sidebar{width:155px}.profile-info{display:none}.panel-actions{flex-direction:column}.server-heading{padding:15px 8px}.channels{padding:8px}}
 </style>
@@ -99,6 +119,7 @@ input,textarea,select{background:var(--rail);color:var(--text);border:1px solid 
   <div class="channels">
    <div class="channel-label">TEXT CHANNELS</div>
    <div id="channelList"></div>
+   <div class="channel" onclick="openSettings()">⚙ User Settings</div>
    <button class="secondary" style="width:100%;margin-top:15px" onclick="createChannel()">+ Add channel</button>
   </div>
   <div class="profile">
@@ -120,6 +141,7 @@ input,textarea,select{background:var(--rail);color:var(--text);border:1px solid 
    </div>
   </div>
  </main>
+ <section id="settingsPage" aria-label="User settings"></section>
  <aside class="members">
   <h4>MEMBERS</h4>
   <div class="member"><div class="avatar" id="memberAvatar">R</div><span id="memberName">You</span></div>
@@ -146,22 +168,26 @@ let messages={};
 function storageKey(type){
  return "ricord_"+type+"_"+currentUser.id;
 }
+
 function loadLocal(){
  try{
   servers=JSON.parse(localStorage.getItem(storageKey("servers"))||"[]");
   channels=JSON.parse(localStorage.getItem(storageKey("channels"))||'{"home":["general","announcements"]}');
-  preferences=JSON.parse(localStorage.getItem(storageKey("preferences"))||"{}");
+  const localPreferences=JSON.parse(localStorage.getItem(storageKey("preferences"))||"{}");
+  preferences={...(currentUser.user_metadata?.profile_preferences||{}),...localPreferences};
   messages=JSON.parse(localStorage.getItem(storageKey("messages"))||"{}");
  }catch(e){
   servers=[];channels={home:["general","announcements"]};preferences={};messages={};
  }
 }
+
 function saveLocal(){
  localStorage.setItem(storageKey("servers"),JSON.stringify(servers));
  localStorage.setItem(storageKey("channels"),JSON.stringify(channels));
  localStorage.setItem(storageKey("preferences"),JSON.stringify(preferences));
  localStorage.setItem(storageKey("messages"),JSON.stringify(messages));
 }
+
 function showAuth(mode){
  authMode=mode;
  $("signupFields").classList.toggle("hidden",mode!=="register");
@@ -170,7 +196,9 @@ function showAuth(mode){
  $("authSwitch").textContent=mode==="login"?"Need an account? Register":"Already registered? Login";
  $("authNotice").textContent="";
 }
+
 $("authSwitch").onclick=()=>showAuth(authMode==="login"?"register":"login");
+
 $("authSubmit").onclick=async()=>{
  const email=$("authEmail").value.trim();
  const password=$("authPassword").value;
@@ -196,17 +224,20 @@ $("authSubmit").onclick=async()=>{
  }catch(error){$("authNotice").textContent=error.message}
  finally{$("authSubmit").disabled=false}
 };
+
 async function logout(){
  await supabaseClient.auth.signOut();
  currentUser=null;
  $("app").classList.add("hidden");
  $("authScreen").classList.remove("hidden");
 }
+
 function showLoginScreen(){
  $("app").classList.add("hidden");
  $("authScreen").classList.remove("hidden");
  showAuth("login");
 }
+
 function openApp(user){
  currentUser=user;
  loadLocal();
@@ -217,167 +248,436 @@ function openApp(user){
  renderChannels();
  renderMessages();
 }
+
+function setAvatar(element,url,fallback,color){
+ element.replaceChildren();
+ element.style.background=color||"#5865f2";
+ if(url){
+  const image=document.createElement("img");
+  image.src=url;
+  image.alt="";
+  image.onerror=()=>{element.replaceChildren(document.createTextNode(fallback||"R"))};
+  element.appendChild(image);
+ }else{
+  element.textContent=fallback||"R";
+ }
+}
+
 function applyUserPreferences(){
  const metadata=currentUser.user_metadata||{};
  const username=preferences.username||metadata.username||currentUser.email.split("@")[0];
- const displayName=preferences.displayName||username;
+ const displayName=preferences.displayName||metadata.display_name||username;
+ const color=preferences.avatarColor||"#5865f2";
+
  $("myName").textContent=displayName;
  $("memberName").textContent=displayName;
  $("myStatus").textContent=preferences.status||"Online";
- $("myAvatar").textContent=displayName.charAt(0).toUpperCase();
- $("memberAvatar").textContent=displayName.charAt(0).toUpperCase();
- $("myAvatar").style.background=preferences.avatarColor||"#5865f2";
- $("memberAvatar").style.background=preferences.avatarColor||"#5865f2";
+
+ setAvatar($("myAvatar"),preferences.avatarUrl,displayName.charAt(0).toUpperCase(),color);
+ setAvatar($("memberAvatar"),preferences.avatarUrl,displayName.charAt(0).toUpperCase(),color);
+
  document.body.classList.toggle("black",preferences.theme==="black");
+ document.documentElement.style.setProperty("--accent",preferences.accentColor||"#5865f2");
+
+ const page=$("settingsPage");
+ if(page){
+  const banner=page.querySelector(".settings-banner");
+  if(banner)banner.style.backgroundImage=preferences.bannerUrl?`url("${preferences.bannerUrl}")`:"none";
+ }
 }
+
+function safeImageUrl(value){
+ if(!value)return "";
+ try{
+  const url=new URL(value);
+  return ["https:","http:"].includes(url.protocol)?url.href:"";
+ }catch{
+  return "";
+ }
+}
+
+function openChat(){
+ $("app").classList.remove("settings-open");
+}
+
 function openSettings(){
  const metadata=currentUser.user_metadata||{};
- const username=preferences.username||metadata.username||"";
- const displayName=preferences.displayName||username;
- $("modalRoot").innerHTML=`
- <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
-  <div class="modal">
-   <h2>User Settings</h2>
-   <label>Username</label>
-   <input id="prefUsername" maxlength="24" value="${escapeHTML(username)}">
-   <label>Display name</label>
-   <input id="prefDisplay" maxlength="32" value="${escapeHTML(displayName)}">
-   <label>Status</label>
-   <select id="prefStatus">
-    <option>Online</option><option>Idle</option><option>Do Not Disturb</option><option>Invisible</option>
-   </select>
-   <label>Avatar colour</label>
-   <input id="prefColor" type="color" value="${preferences.avatarColor||"#5865f2"}">
-   <label>Appearance</label>
-   <select id="prefTheme"><option value="dark">Classic dark</option><option value="black">Pure black</option></select>
-   <div class="modal-actions">
-    <button class="secondary" onclick="closeModal()">Cancel</button>
-    <button onclick="saveSettings()">Save changes</button>
+ const username=preferences.username||metadata.username||currentUser.email.split("@")[0];
+ const displayName=preferences.displayName||metadata.display_name||username;
+ const page=$("settingsPage");
+
+ $("app").classList.add("settings-open");
+
+ page.innerHTML=`
+  <div class="settings-wrap">
+   <div class="settings-top">
+    <div>
+     <h1>User Settings</h1>
+     <div class="settings-help">Customize your RICORD profile and appearance.</div>
+    </div>
+    <button class="secondary" onclick="openChat()">Back to chat</button>
    </div>
-   <div class="notice" id="settingsNotice"></div>
+
+   <div class="settings-card">
+    <h3>Profile</h3>
+    <p>Choose how other members see you.</p>
+
+    <div class="settings-grid">
+     <div class="settings-field">
+      <label for="prefUsername">Username</label>
+      <input id="prefUsername" maxlength="24" value="${escapeHTML(username)}" autocomplete="off">
+     </div>
+
+     <div class="settings-field">
+      <label for="prefDisplay">Display name</label>
+      <input id="prefDisplay" maxlength="32" value="${escapeHTML(displayName)}">
+     </div>
+
+     <div class="settings-field">
+      <label for="prefBio">About me</label>
+      <textarea id="prefBio" maxlength="160" rows="3" placeholder="Tell people a little about yourself">${escapeHTML(preferences.bio||"")}</textarea>
+     </div>
+
+     <div class="settings-field">
+      <label for="prefStatus">Status</label>
+      <select id="prefStatus">
+       <option>Online</option>
+       <option>Idle</option>
+       <option>Do Not Disturb</option>
+       <option>Invisible</option>
+      </select>
+     </div>
+
+     <div class="settings-field">
+      <label for="prefAvatar">Avatar image URL</label>
+      <input id="prefAvatar" type="url" placeholder="https://example.com/avatar.png" value="${escapeHTML(preferences.avatarUrl||"")}">
+     </div>
+
+     <div class="settings-field">
+      <label for="prefBanner">Profile banner image URL</label>
+      <input id="prefBanner" type="url" placeholder="https://example.com/banner.jpg" value="${escapeHTML(preferences.bannerUrl||"")}">
+     </div>
+    </div>
+
+    <div class="settings-preview">
+     <div class="settings-banner" id="settingsBanner"></div>
+     <div class="settings-preview-user">
+      <div class="avatar" id="settingsAvatar">${escapeHTML(displayName.charAt(0).toUpperCase())}</div>
+      <div>
+       <strong id="settingsPreviewName">${escapeHTML(displayName)}</strong>
+       <small id="settingsPreviewBio">${escapeHTML(preferences.bio||"No bio added yet")}</small>
+      </div>
+     </div>
+    </div>
+   </div>
+
+   <div class="settings-card">
+    <h3>Appearance</h3>
+    <p>Change the colours used in your RICORD interface.</p>
+
+    <div class="settings-grid">
+     <div class="settings-field">
+      <label for="prefColor">Avatar background colour</label>
+      <input id="prefColor" type="color" value="${preferences.avatarColor||"#5865f2"}">
+     </div>
+
+     <div class="settings-field">
+      <label for="prefAccent">Interface accent colour</label>
+      <input id="prefAccent" type="color" value="${preferences.accentColor||"#5865f2"}">
+     </div>
+
+     <div class="settings-field">
+      <label for="prefTheme">Theme</label>
+      <select id="prefTheme">
+       <option value="dark">Classic dark</option>
+       <option value="black">Pure black</option>
+      </select>
+     </div>
+    </div>
+   </div>
+
+   <div class="settings-actions">
+    <button class="secondary" onclick="openChat()">Cancel</button>
+    <button id="saveSettingsButton" onclick="saveSettings()">Save changes</button>
+   </div>
+
+   <div class="settings-message" id="settingsNotice" role="status"></div>
   </div>
- </div>`;
+ `;
+
  $("prefStatus").value=preferences.status||"Online";
  $("prefTheme").value=preferences.theme||"dark";
+
+ const updatePreview=()=>{
+  const name=$("prefDisplay").value.trim()||$("prefUsername").value.trim()||"User";
+
+  $("settingsPreviewName").textContent=name;
+  $("settingsPreviewBio").textContent=$("prefBio").value.trim()||"No bio added yet";
+
+  setAvatar(
+   $("settingsAvatar"),
+   safeImageUrl($("prefAvatar").value),
+   name.charAt(0).toUpperCase(),
+   $("prefColor").value
+  );
+
+  const banner=safeImageUrl($("prefBanner").value);
+  $("settingsBanner").style.backgroundImage=banner?`url("${banner}")`:"none";
+ };
+
+ ["prefUsername","prefDisplay","prefBio","prefAvatar","prefBanner","prefColor"].forEach(id=>{
+  $(id).addEventListener("input",updatePreview);
+ });
+
+ updatePreview();
 }
+
 function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+ return String(value).replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[char]));
 }
-function closeModal(){$("modalRoot").innerHTML=""}
+
+function closeModal(){
+ $("modalRoot").innerHTML="";
+}
+
 async function saveSettings(){
- const username=$("prefUsername").value.trim();
+ const username=$("prefUsername").value.trim().replace(/^@/,"");
  const displayName=$("prefDisplay").value.trim();
- if(!username||!displayName){$("settingsNotice").textContent="Username and display name are required.";return}
+ const bio=$("prefBio").value.trim();
+ const avatarUrl=safeImageUrl($("prefAvatar").value.trim());
+ const bannerUrl=safeImageUrl($("prefBanner").value.trim());
+
+ if(!username||!displayName){
+  $("settingsNotice").textContent="Username and display name are required.";
+  return;
+ }
+
+ if($("prefAvatar").value.trim()&&!avatarUrl){
+  $("settingsNotice").textContent="Enter a valid http or https avatar image URL.";
+  return;
+ }
+
+ if($("prefBanner").value.trim()&&!bannerUrl){
+  $("settingsNotice").textContent="Enter a valid http or https banner image URL.";
+  return;
+ }
+
+ const button=$("saveSettingsButton");
+ button.disabled=true;
+ button.textContent="Saving...";
+
+ const nextPreferences={
+  ...preferences,
+  username,
+  displayName,
+  bio,
+  avatarUrl,
+  bannerUrl,
+  status:$("prefStatus").value,
+  avatarColor:$("prefColor").value,
+  accentColor:$("prefAccent").value,
+  theme:$("prefTheme").value
+ };
+
  try{
-  const {error}=await supabaseClient.auth.updateUser({data:{username}});
+  const {data,error}=await supabaseClient.auth.updateUser({
+   data:{
+    username,
+    display_name:displayName,
+    profile_preferences:nextPreferences
+   }
+  });
+
   if(error)throw error;
-  preferences={
-   ...preferences,
-   username,displayName,
-   status:$("prefStatus").value,
-   avatarColor:$("prefColor").value,
-   theme:$("prefTheme").value
-  };
+
+  preferences=nextPreferences;
+
+  if(data?.user)currentUser=data.user;
+
   saveLocal();
   applyUserPreferences();
-  closeModal();
- }catch(error){$("settingsNotice").textContent=error.message}
+  openChat();
+
+ }catch(error){
+  $("settingsNotice").textContent="Could not save settings: "+error.message;
+  button.disabled=false;
+  button.textContent="Save changes";
+ }
 }
+
 function renderServers(){
  $("serverRail").querySelectorAll(".custom-server").forEach(el=>el.remove());
+
  servers.forEach(server=>{
   const el=document.createElement("div");
   el.className="server-icon custom-server"+(activeServer===server.id?" active":"");
   el.textContent=server.name.charAt(0).toUpperCase();
   el.title=server.name;
   el.onclick=()=>selectServer(server.id);
+
   $("serverRail").insertBefore(el,$("serverRail").lastElementChild);
  });
+
  $("serverName").textContent=activeServer==="home"?"RICORD":servers.find(s=>s.id===activeServer)?.name||"Server";
 }
+
 function selectServer(id){
  activeServer=id;
  activeChannel=(channels[id]||["general"])[0];
- renderServers();renderChannels();renderMessages();
+
+ renderServers();
+ renderChannels();
+ renderMessages();
 }
+
 function createServer(){
  const name=prompt("Enter a server name:");
+
  if(!name||!name.trim())return;
- const server={id:"server_"+Date.now(),name:name.trim()};
- servers.push(server);channels[server.id]=["general"];
- activeServer=server.id;activeChannel="general";
- saveLocal();renderServers();renderChannels();renderMessages();
+
+ const server={
+  id:"server_"+Date.now(),
+  name:name.trim()
+ };
+
+ servers.push(server);
+ channels[server.id]=["general"];
+ activeServer=server.id;
+ activeChannel="general";
+
+ saveLocal();
+ renderServers();
+ renderChannels();
+ renderMessages();
 }
+
 function renderChannels(){
  const list=$("channelList");
  list.innerHTML="";
+
  (channels[activeServer]||[]).forEach(name=>{
   const el=document.createElement("div");
+
   el.className="channel"+(activeChannel===name?" active":"");
   el.textContent="# "+name;
-  el.onclick=()=>{activeChannel=name;renderChannels();renderMessages()};
+
+  el.onclick=()=>{
+   activeChannel=name;
+   renderChannels();
+   renderMessages();
+  };
+
   list.appendChild(el);
  });
+
  $("channelTitle").textContent=activeChannel;
  $("messageInput").placeholder="Message #"+activeChannel;
 }
+
 function createChannel(){
  const name=prompt("Enter a channel name:");
+
  if(!name||!name.trim())return;
+
  if(!channels[activeServer])channels[activeServer]=[];
+
  const clean=name.trim().toLowerCase().replace(/[^a-z0-9-_]/g,"-").slice(0,32);
+
  if(!clean)return;
- if(channels[activeServer].includes(clean)){alert("That channel already exists.");return}
+
+ if(channels[activeServer].includes(clean)){
+  alert("That channel already exists.");
+  return;
+ }
+
  channels[activeServer].push(clean);
- activeChannel=clean;saveLocal();renderChannels();renderMessages();
+ activeChannel=clean;
+
+ saveLocal();
+ renderChannels();
+ renderMessages();
 }
-function messageKey(){return activeServer+"_"+activeChannel}
+
+function messageKey(){
+ return activeServer+"_"+activeChannel;
+}
+
 function renderMessages(){
  const list=$("messages");
  list.innerHTML="";
+
  const data=messages[messageKey()]||[];
+
  if(!data.length){
   list.innerHTML='<div class="welcome"><h2>Welcome to #'+escapeHTML(activeChannel)+'</h2><p>This is the beginning of this channel.</p></div>';
   return;
  }
+
  data.forEach(message=>{
   const item=document.createElement("div");
   item.className="message";
+
   const avatar=document.createElement("div");
   avatar.className="avatar";
   avatar.textContent=message.name.charAt(0).toUpperCase();
+
   const body=document.createElement("div");
   body.className="message-body";
+
   const heading=document.createElement("div");
   heading.innerHTML="<span class='message-name'>"+escapeHTML(message.name)+"</span><span class='message-time'>"+escapeHTML(message.time)+"</span>";
+
   const text=document.createElement("div");
   text.className="message-text";
   text.textContent=message.text;
-  body.append(heading,text);item.append(avatar,body);list.appendChild(item);
+
+  body.append(heading,text);
+  item.append(avatar,body);
+  list.appendChild(item);
  });
+
  list.scrollTop=list.scrollHeight;
 }
+
 function sendMessage(){
  const input=$("messageInput");
  const text=input.value.trim();
+
  if(!text)return;
+
  const key=messageKey();
+
  if(!messages[key])messages[key]=[];
+
  messages[key].push({
-  name:preferences.displayName||preferences.username||currentUser.user_metadata.username||currentUser.email.split("@")[0],
-  text,time:new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})
+  name:preferences.displayName||preferences.username||currentUser.user_metadata?.username||currentUser.email.split("@")[0],
+  text,
+  time:new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})
  });
- input.value="";saveLocal();renderMessages();
+
+ input.value="";
+ saveLocal();
+ renderMessages();
 }
+
 $("messageInput").addEventListener("keydown",event=>{
  if(event.key==="Enter")sendMessage();
 });
+
 supabaseClient.auth.onAuthStateChange((event,session)=>{
  if(session?.user)openApp(session.user);
  else if(event==="SIGNED_OUT")showLoginScreen();
 });
+
 (async()=>{
  const {data:{session}}=await supabaseClient.auth.getSession();
+
  if(session?.user)openApp(session.user);
  else showLoginScreen();
 })();
